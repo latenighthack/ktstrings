@@ -24,9 +24,19 @@ function Find-MakePri {
   return $found.FullName
 }
 
+# A bare `bash` can resolve to the WSL launcher in System32; prefer the one installed with Git.
+function Find-Bash {
+  $git = Get-Command git.exe -ErrorAction SilentlyContinue
+  if ($git) {
+    $candidate = Join-Path (Split-Path (Split-Path $git.Source)) 'bin\bash.exe'
+    if (Test-Path $candidate) { return $candidate }
+  }
+  return 'bash'
+}
+
 Push-Location $root
 try {
-  & bash ./gradlew -p integration/winui writeDesktopText collectKtstringsWindows --console=plain --max-workers=2
+  & (Find-Bash) ./gradlew -p integration/winui writeDesktopText collectKtstringsWindows --console=plain --max-workers=2
   if ($LASTEXITCODE) { throw 'gradle failed' }
 
   $packages = Join-Path $root 'ktstrings-winui\build\packages'
