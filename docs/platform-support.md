@@ -16,6 +16,8 @@ Keep generated `UiText` values in shared state and resolve them when displaying 
 
 The resolver returns the final localized string. Pass it to ordinary text properties or verbatim text initializers so the UI framework does not interpret it as another localization key. Literal text and typed messages use the same presentation path. Translation assets ship in the application artifact; resolving or switching locales requires no translation download.
 
+**Integer arguments.** Every platform (Android, Apple, React, Qt, WinUI and the Kotlin `DesktopText` hosts) prints integer arguments the same way in every locale: plain ASCII digits, no grouping, `-` for negative values (`1234567 items`, `-2147483648`). The locale still selects the message and its plural category. To show a grouped or native-digit number, format it in the application and pass it as a string argument.
+
 React acceptance installs the generated npm tarball and checks TypeScript contracts, SSR/hydration, live language switching, and a production bundle. The Apple acceptance script compiles the shared SwiftUI view into an iOS app and a macOS executable: `UIHostingController` and `NSHostingView` render English and French while retaining the message reference, and UIKit/AppKit text controls receive the same resolver output. Android's installed release fixtures check native Views and Compose presentation. See the guides for the exact artifact and toolchain qualification boundaries.
 
 ## Qt (Linux)
@@ -42,7 +44,7 @@ ktstrings_qt_add_catalog(app URI Ktstrings.Shop GENERATED_DIR ${KTSTRINGS_OUTPUT
 ktstrings_qt_add_qm(app_qm TS_DIR ${KTSTRINGS_OUTPUT} QM_DIR ${CMAKE_BINARY_DIR}/ktstrings)
 ```
 
-`QtResolver` is created for the `.qm` directory and set with `<X>Strings::setResolver()` before the QML engine creates the singleton. It looks keys up in the exact locale (never through `QCoreApplication`'s translator chain), prints integers as plain ASCII digits with no grouping in every locale (the same as Android and React; Apple groups them), and logs a missing key once and returns it.
+`QtResolver` is created for the `.qm` directory and set with `<X>Strings::setResolver()` before the QML engine creates the singleton. It looks keys up in the exact locale (never through `QCoreApplication`'s translator chain) and logs a missing key once and returns it.
 
 **QML bindings.** QML does not track what a `Q_INVOKABLE` reads internally. A binding that must follow locale changes has to read the singleton's `preferences` property itself: `text: { ShopStrings.preferences; return ShopStrings.welcome(name) }`.
 
@@ -67,7 +69,7 @@ var text = Strings.Welcome("Ada");                    // typed accessor
 var same = resolver.Resolve("appleproof.welcome", "fr", new object[] { "Ada" });   // a DesktopText.Resource
 ```
 
-Integer arguments are printed as plain ASCII digits with no grouping in every locale (the same as Android and React; Apple groups them). A missing key is logged once and returned. See [ktstrings-winui](../ktstrings-winui/README.md). Nothing here publishes the NuGet packages; `dotnet pack` writes them to `ktstrings-winui/build/packages`.
+A missing key is logged once and returned. See [ktstrings-winui](../ktstrings-winui/README.md). Nothing here publishes the NuGet packages; `dotnet pack` writes them to `ktstrings-winui/build/packages`.
 
 ## Desktop text values and plural rules
 
@@ -77,7 +79,7 @@ Plural rules are generated from ICU4J at build time as integer comparisons (Kotl
 
 ## Shared parity cases and where they run
 
-[`integration/shared/cases.json`](../integration/shared/cases.json) lists catalog messages, locale preferences, arguments and the expected strings, derived from the Android, Apple and React fixtures. Kotlin resolves each case to `DesktopText` (`integration/shared/kotlin`), and the Qt and WinUI fixtures assert both the chosen key and locale and the final string; the React acceptance runs the cases that list `react`. Qt, WinUI, Android (`%d`) and React print integers as plain ASCII digits with no grouping in every locale (`1234 items`). Apple groups them by locale (`1,234 items`); those cases record Apple's string under `overrides`.
+[`integration/shared/cases.json`](../integration/shared/cases.json) lists catalog messages, locale preferences, arguments and the expected strings, derived from the Android, Apple and React fixtures. Kotlin resolves each case to `DesktopText` (`integration/shared/kotlin`), and the Qt and WinUI fixtures assert both the chosen key and locale and the final string; the React acceptance runs the cases that list `react`.
 
 **Several preferred locales.** Kotlin, Apple, Qt, WinUI and Android use an ordered list and, for each message, use the first preference that has a translation of that message (each preference is truncated, `fr-CA` then `fr`), else the source locale. On Android the list is the configuration's `LocaleList` when no `requestedLocale` is given (API 23 has a single configuration locale). On Apple, pass `Locale.preferredLanguages` (`NSLocale.preferredLanguages`) to `AppleMessagesResolver.resolve(text:preferences:)`; the single-locale `resolve(text:requestedLocale:)` considers only that locale. React does the same when `resolveText` or `useKtstrings` is given a list such as `navigator.languages`; without one it uses the i18next instance's current language. All platforms match.
 

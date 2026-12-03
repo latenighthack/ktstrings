@@ -89,6 +89,8 @@ Message values retain their typed arguments until presentation, so you can keep 
 
 See the [sample catalog](examples/localization/catalog.json) and platform guides for [Android and Compose](docs/android.md), [Apple](docs/apple.md), and [React](docs/react.md). The [catalog guide](docs/catalogs.md) covers placeholders, plural rules, and server message decoding.
 
+Changes between releases are listed in the [changelog](CHANGELOG.md).
+
 ## Development
 
 Run `./gradlew lint` to check Kotlin sources and Gradle scripts (including integration fixtures) and run Android lint.

@@ -6,6 +6,8 @@ Push a `v<version>` tag to run `.github/workflows/release.yml`. It verifies the 
 
 The compatibility fixture uses Kotlin 2.3.10, Gradle 9.5.1, AGP 8.13.2, JDK 17, Android compile SDK 35, and Node 22. Apple direct-Xcode qualification was performed with Xcode 26.6 and iOS 26.5; static and dynamic resource-bearing framework behavior must be requalified on other Xcode versions. Native runtime formatting versions can differ from the compiler's pinned ICU/CLDR data.
 
+Record user-visible changes in [CHANGELOG.md](../CHANGELOG.md) under the version being released, and set its date when tagging.
+
 Before a release, run the macOS verification workflow or reproduce its gates locally:
 
 ```sh

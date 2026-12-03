@@ -28,7 +28,7 @@ let text = resolver.resolve(text: heading, preferences: Locale.preferredLanguage
 val text = resolver.resolve(heading, NSLocale.preferredLanguages.filterIsInstance<String>())
 ```
 
-The list form (`resolve(text: UiText, preferences: List<String>)`) chooses the locale separately for each message: for each preference in order it tries the exact locale and then less-specific ones against the locales that translate that message, and the first match wins. If none match, including an empty list, it uses the source locale. With `["ja", "fr"]`, a message that Japanese does not translate resolves in French. This is the same rule `toDesktopText(preferences)` uses. Foundation performs native plural selection and formatting with the selected language. Native formatting may use locale-specific grouping and digits; for example, English Foundation formats `Int.MAX_VALUE` as `2,147,483,647`. Android, React, Qt and WinUI print the ungrouped `2147483647`.
+The list form (`resolve(text: UiText, preferences: List<String>)`) chooses the locale separately for each message: for each preference in order it tries the exact locale and then less-specific ones against the locales that translate that message, and the first match wins. If none match, including an empty list, it uses the source locale. With `["ja", "fr"]`, a message that Japanese does not translate resolves in French. This is the same rule `toDesktopText(preferences)` uses. Foundation performs native plural selection and formatting with the selected language. Integer arguments are not localized: they appear as plain ASCII digits, as on [every platform](platform-support.md). The generated `Ktstrings_*` tables therefore take integers as preformatted C strings, so read them only through `AppleMessagesResolver`.
 
 SwiftUI on iOS and macOS can retain a typed reference and resolve it using the view's locale environment. Changing that environment rerenders the same reference. The complete [LocalizedHeading example](../integration/apple/LocalizedHeading.swift) is compiled and rendered by the Apple consumer proof:
 
@@ -70,6 +70,6 @@ python3 scripts/verify-apple-distribution.py integration/apple/build/outputs/kts
 python3 scripts/verify-apple-distribution.py integration/apple/build/outputs/ktstrings/apple/release/Shared.xcframework --kind dynamic
 ```
 
-The distribution proof also resolves the several-preference cases of [`integration/shared/cases.json`](../integration/shared/cases.json) through the list form from Swift, in the iOS simulator and on macOS.
+The distribution proof also resolves every `apple` case of [`integration/shared/cases.json`](../integration/shared/cases.json) through the list form from Swift, in the iOS simulator and on macOS.
 
 The proof uses XcodeGen, a configured simulator, and Xcode's actual release archive path. It checks all slice contents, exported Swift argument types, native helper retention, simulator lookup, embedded resources, static binary removal, macOS resolution, and final ad-hoc signature integrity. Production distribution signing and provisioning remain the application's responsibility. SwiftPM binary-target embedding is not qualified by this direct-Xcode proof.

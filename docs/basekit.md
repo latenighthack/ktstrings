@@ -55,9 +55,9 @@ when (text) {
 }
 ```
 
-`key` is `<namespace>.<id>` plus `_<category>` for plural messages and `locale` is the BCP 47 locale `LocaleSelection` chose over the user's preferences and the message's shipped locales (whole-message fallback). `Messages.toDesktopText(serverText, preferences, genericFallback)` decodes server messages first. The host must look up `key` in exactly `locale`. Both desktop hosts print integer arguments as plain ASCII digits with no grouping in every locale, the same as Android and React (Apple groups them by locale):
+`key` is `<namespace>.<id>` plus `_<category>` for plural messages and `locale` is the BCP 47 locale `LocaleSelection` chose over the user's preferences and the message's shipped locales (whole-message fallback). `Messages.toDesktopText(serverText, preferences, genericFallback)` decodes server messages first. The host must look up `key` in exactly `locale`. Integer arguments print as on [every platform](platform-support.md):
 
-- Qt: `ktstrings::QtResolver(qmDirectory).resolve(key, locale, QVariantList{...})` (`int` arguments become `QVariant(int)`; integers are printed as plain ASCII digits).
+- Qt: `ktstrings::QtResolver(qmDirectory).resolve(key, locale, QVariantList{...})` (`int` arguments become `QVariant(int)`).
 - WinUI: `new KtstringsResolver().Resolve(key, locale, new object[] { ... })` from `Latenighthack.Ktstrings.WinUI`; `Latenighthack.Ktstrings.Core.LookupResolver` takes any `IResourceLookup` where MRT Core is not available.
 
 Plural categories come from generated integer-only rules (from ICU4J, no ICU at runtime); negative counts are rejected. For text the UI renders without a view model, use the generated `<X>Strings` QML singleton or C# `Strings` class, which apply the same locale selection and plural rules in the host language. Details, resource-name escaping, the QML binding caveat and the verification matrix are in [UI platform support](platform-support.md#qt-linux).
