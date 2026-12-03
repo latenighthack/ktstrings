@@ -44,6 +44,19 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     dependsOn(":ktstrings-compiler:installDist", ":ktstrings:jvmJar")
+    // Native runtime klibs for the mixed Apple/Linux/mingw functional test.
+    val nativeTargets = listOf("macosArm64", "linuxX64", "mingwX64")
+    nativeTargets.forEach { dependsOn(":ktstrings:${it}MainKlibrary") }
+    nativeTargets.forEach {
+        systemProperty(
+            "ktstrings.runtime.klib.$it",
+            project(":ktstrings")
+                .layout.buildDirectory
+                .file("classes/kotlin/$it/main/klib/ktstrings")
+                .get()
+                .asFile.absolutePath,
+        )
+    }
     systemProperty(
         "ktstrings.runtime.jar",
         project(":ktstrings")

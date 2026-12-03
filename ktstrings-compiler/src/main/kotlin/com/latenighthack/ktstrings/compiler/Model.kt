@@ -75,6 +75,8 @@ data class GenerationOptions(
     val reactPackageName: String? = null,
     val reactPackageVersion: String = "1.0.0",
     val platforms: Set<String> = setOf("kotlin", "android", "apple", "react"),
+    val qtContext: String = "ktstrings",
+    val windowsResourceFile: String = "Resources",
 )
 
 interface CatalogEmitter {

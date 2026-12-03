@@ -139,7 +139,7 @@ class WindowsEmitter : CatalogEmitter {
                     }
                     append("</root>\n")
                 }
-            Files.writeString(directory.resolve("Resources.resw"), xml)
+            Files.writeString(directory.resolve("${options.windowsResourceFile}.resw"), xml)
         }
 
         val messages =
@@ -163,6 +163,7 @@ class WindowsEmitter : CatalogEmitter {
                     "namespace" to namespace,
                     "sourceLocale" to source.sourceLocale,
                     "locales" to catalog.locales,
+                    "resourceFile" to options.windowsResourceFile,
                     "messages" to messages,
                 ),
             ) + "\n",

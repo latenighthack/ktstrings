@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
-parser.add_argument('--versions', nargs=2, default=['0.1.0', '0.1.1-candidate-check'])
+parser.add_argument('--versions', nargs=2, default=['0.2.0', '0.2.1-candidate-check'])
 parser.add_argument('--all-platforms', action='store_true', help='Also build Android and resource-bearing Apple consumer artifacts')
 args = parser.parse_args()
 repository = ROOT / 'build/candidate-repository'

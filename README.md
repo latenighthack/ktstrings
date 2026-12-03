@@ -17,7 +17,7 @@ For an existing Kotlin Android project, apply the ktstrings plugin in the module
 ```kotlin
 // build.gradle.kts (alongside your existing Kotlin and Android plugins)
 plugins {
-    id("com.latenighthack.ktstrings") version "0.1.0"
+    id("com.latenighthack.ktstrings") version "0.2.0"
 }
 
 ktstrings {

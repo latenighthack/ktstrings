@@ -11,7 +11,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("--repository", type=pathlib.Path, default=ROOT / "build/candidate-repository")
-parser.add_argument("--version", default="0.1.0")
+parser.add_argument("--version", default="0.2.0")
 parser.add_argument("--require-signatures", action="store_true")
 parser.add_argument("--public-key", type=pathlib.Path)
 parser.add_argument("--check-tag", action="store_true")

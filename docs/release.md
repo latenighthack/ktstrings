@@ -12,8 +12,8 @@ Before a release, run the macOS verification workflow or reproduce its gates loc
 ./gradlew :ktstrings:jvmTest :ktstrings-compiler:test :ktstrings-gradle-plugin:test
 python3 scripts/verify-android.py
 python3 scripts/verify-published-consumer.py --all-platforms
-python3 scripts/verify-release-metadata.py --version 0.1.0
-python3 scripts/verify-release-metadata.py --version 0.1.1-candidate-check
+python3 scripts/verify-release-metadata.py --version 0.2.0
+python3 scripts/verify-release-metadata.py --version 0.2.1-candidate-check
 ```
 
 The published-consumer script builds every KMP target publication on macOS, resolves the plugin marker/compiler/runtime without composite substitutions or Maven Local, and builds Kotlin/JVM/JS, Android AAR, Apple XCFrameworks, and installed React/npm packages. It repeats at a changed candidate version and checks configuration-cache reuse. Apple archive proof scripts and Android installed release tests qualify application artifact embedding separately.

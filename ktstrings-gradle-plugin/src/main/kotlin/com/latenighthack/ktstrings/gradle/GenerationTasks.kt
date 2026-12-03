@@ -51,6 +51,16 @@ abstract class GenerateKtstringsTask
 
         @get:Input abstract val reactEnabled: Property<Boolean>
 
+        @get:Input abstract val qtEnabled: Property<Boolean>
+
+        @get:Input abstract val windowsEnabled: Property<Boolean>
+
+        @get:Input @get:Optional
+        abstract val qtContextNaming: Property<String>
+
+        @get:Input @get:Optional
+        abstract val windowsResourceFileName: Property<String>
+
         @get:Input @get:Optional
         abstract val frameworkName: Property<String>
 
@@ -106,11 +116,16 @@ abstract class GenerateKtstringsTask
                 option("--react-version", reactPackageVersion)
             }
 
+            if (qtEnabled.get()) option("--qt-context", qtContextNaming)
+            if (windowsEnabled.get()) option("--windows-resource-file", windowsResourceFileName)
+
             val platforms = mutableListOf<String>()
             if (kotlinPackage.isPresent) platforms += "kotlin"
             if (androidEnabled.get()) platforms += "android"
             if (appleEnabled.get()) platforms += "apple"
             if (reactEnabled.get()) platforms += "react"
+            if (qtEnabled.get()) platforms += "qt"
+            if (windowsEnabled.get()) platforms += "windows"
             arguments.addAll(listOf("--platforms", platforms.joinToString(",")))
             exec.javaexec { spec ->
                 spec.run {

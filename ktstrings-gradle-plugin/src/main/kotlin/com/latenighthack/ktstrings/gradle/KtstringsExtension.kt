@@ -26,6 +26,20 @@ abstract class ReactOptions {
     abstract val publicationName: Property<String>
 }
 
+abstract class QtOptions {
+    abstract val enabled: Property<Boolean>
+    abstract val outputDirectory: DirectoryProperty
+    abstract val contextNaming: Property<String>
+    abstract val publicationName: Property<String>
+}
+
+abstract class WindowsOptions {
+    abstract val enabled: Property<Boolean>
+    abstract val outputDirectory: DirectoryProperty
+    abstract val resourceFileName: Property<String>
+    abstract val publicationName: Property<String>
+}
+
 abstract class AndroidOptions {
     abstract val compose: Property<Boolean>
 }
@@ -39,11 +53,25 @@ abstract class KtstringsExtension
         abstract val kotlinPackage: Property<String>
         val apple: AppleOptions = objects.newInstance(AppleOptions::class.java).apply { enabled.convention(false) }
         val react: ReactOptions = objects.newInstance(ReactOptions::class.java).apply { enabled.convention(false) }
+        val qt: QtOptions =
+            objects.newInstance(QtOptions::class.java).apply {
+                enabled.convention(false)
+                contextNaming.convention("ktstrings")
+            }
+        val windows: WindowsOptions =
+            objects.newInstance(WindowsOptions::class.java).apply {
+                enabled.convention(false)
+                resourceFileName.convention("Resources")
+            }
         val android: AndroidOptions = objects.newInstance(AndroidOptions::class.java).apply { compose.convention(false) }
 
         fun apple(action: Action<AppleOptions>) = action.execute(apple)
 
         fun react(action: Action<ReactOptions>) = action.execute(react)
+
+        fun qt(action: Action<QtOptions>) = action.execute(qt)
+
+        fun windows(action: Action<WindowsOptions>) = action.execute(windows)
 
         fun android(action: Action<AndroidOptions>) = action.execute(android)
     }

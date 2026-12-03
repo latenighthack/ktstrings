@@ -4,7 +4,7 @@ The implementation follows ktstrings-handoff.md. Tag-triggered GitHub Actions re
 
 | Gate | Evidence / status |
 | --- | --- |
-| Foundation | Gradle 9.5.1, Kotlin 2.3.10, AGP 8.13.2, JDK 17; shared 0.1.0 coordinates, plugin marker and isolated candidate repository. |
+| Foundation | Gradle 9.5.1, Kotlin 2.3.10, AGP 8.13.2, JDK 17; shared 0.2.0 coordinates, plugin marker and isolated candidate repository. |
 | Catalog/runtime | Compiler and runtime JVM tests pass, including strict JSON/schema/locale/plural/name validation, typed Kotlin positive/negative compilation, atomic/stale output behavior, server argument validation/fallback, equality and whole-message selection. |
 | Android | Library AAR, R8/resource-shrunk non-debuggable release APK and AAB build. Installed API 34 emulator tests pass native English/French/Arabic/Russian/Japanese/regional resolution, literals/escaping/repeated/reordered/omitted arguments/server fallbacks, Android Views binding/configured-context defaults, and Compose language switching with the same message reference. Reversed plugin order builds under configuration cache. |
 | Apple independent consumer | Static/dynamic resource-bearing XCFramework, universal slices, Foundation native formatting, direct-Xcode simulator/actual device release archive inspection, macOS lookup and signature checks passed. See docs/apple.md and verification scripts. |

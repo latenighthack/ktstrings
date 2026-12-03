@@ -27,3 +27,16 @@ python3 scripts/verify-localization-apple.py
 ```
 
 The demo resolved independently published plugin/compiler/runtime coordinates. Its npm tarballs passed TypeScript compilation and real Chromium language switching with intact shared message state. Its resource-bearing static XCFramework passed compilation of generated KVO bindings, Foundation resolution in an iOS simulator, simulator signature verification, and localization retention in an actual device release archive. No global Maven Local or per-field adapter was used.
+
+## Desktop bundle: Qt and Windows task names
+
+Enable the outputs with `ktstrings { qt { enabled.set(true) }; windows { enabled.set(true) } }`. Basekit's desktop bundle should depend on these tasks of the module that applies the plugin:
+
+| Task | Output directory (default) | Contents |
+| --- | --- | --- |
+| `generateKtstrings` | `build/generated/ktstrings/catalog` | All generated outputs, including `kotlin/` (needed by `linuxX64`, `linuxArm64`, `mingwX64` and macOS targets). |
+| `collectKtstringsQt` | `build/outputs/ktstrings/qt` (`ktstrings.qt.outputDirectory`) | Qt Linguist `.ts` files and `ktstrings-qt.json`. |
+| `collectKtstringsWindows` | `build/outputs/ktstrings/windows` (`ktstrings.windows.outputDirectory`) | `Strings/<locale>/<resourceFileName>.resw` and `ktstrings-windows.json`. |
+| `archiveKtstringsQt` / `archiveKtstringsWindows` | `build/outputs/ktstrings/{qt,windows}-distribution/ktstrings-{qt,windows}.zip` | Reproducible zip of the collected directory. |
+
+The collect tasks are `Sync` tasks: a custom `outputDirectory` is cleaned of anything else. Setting `qt.publicationName` or `windows.publicationName` (requires `maven-publish` and the output enabled) attaches the zip to that publication with classifier `ktstrings-qt` or `ktstrings-windows`. `qt.contextNaming` is `ktstrings` (default) or `namespace`; `windows.resourceFileName` defaults to `Resources`. Linux and mingw Kotlin/Native targets need no extra plugin wiring: they compile the generated `commonMain` Kotlin.
