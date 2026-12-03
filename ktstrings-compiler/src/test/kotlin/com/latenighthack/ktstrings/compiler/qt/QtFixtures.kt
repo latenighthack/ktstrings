@@ -146,6 +146,7 @@ object QtFixtures {
         output.toFile().deleteRecursively()
         Files.createDirectories(output)
         QtEmitter().emit(shop, GenerationOptions(), output.resolve("shop"))
+        QtEmitter(context = shop.source.namespace).emit(shop, GenerationOptions(), output.resolve("shopns"))
         QtEmitter().emit(pluralOnly, GenerationOptions(), output.resolve("plural"))
         PluralTable.build(PLURAL_LOCALES).writeJson(output.resolve("plural-table.json"))
         Files.writeString(

@@ -12,12 +12,15 @@ endif()
 # .qm files need lrelease (Qt6LinguistTools). Without it the .qm-dependent tests skip themselves.
 find_package(Qt6 6.5 QUIET COMPONENTS LinguistTools)
 set(qm_dir "")
+set(qm_ns_dir "")
 if(Qt6LinguistTools_FOUND)
     set(qm_dir "${CMAKE_CURRENT_BINARY_DIR}/qm")
     ktstrings_qt_add_qm(ktstrings_test_qm TS_DIR "${KTSTRINGS_FIXTURES}/shop/qt" QM_DIR "${qm_dir}")
+    set(qm_ns_dir "${CMAKE_CURRENT_BINARY_DIR}/qm-ns")
+    ktstrings_qt_add_qm(ktstrings_test_qm_ns TS_DIR "${KTSTRINGS_FIXTURES}/shopns/qt" QM_DIR "${qm_ns_dir}")
     add_test(NAME lrelease_clean
         COMMAND ${CMAKE_COMMAND} -DLRELEASE=$<TARGET_FILE:Qt6::lrelease>
-                -DTS_DIRS=${KTSTRINGS_FIXTURES}/shop/qt$<SEMICOLON>${KTSTRINGS_FIXTURES}/plural/qt
+                -DTS_DIRS=${KTSTRINGS_FIXTURES}/shop/qt$<SEMICOLON>${KTSTRINGS_FIXTURES}/plural/qt$<SEMICOLON>${KTSTRINGS_FIXTURES}/shopns/qt
                 -DOUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/lrelease-check
                 -P ${CMAKE_CURRENT_LIST_DIR}/check_lrelease.cmake)
 else()
@@ -29,10 +32,10 @@ function(ktstrings_test name)
     set_target_properties(${name} PROPERTIES AUTOMOC ON)
     target_link_libraries(${name} PRIVATE ktstrings::qt Qt6::Test)
     target_compile_definitions(${name} PRIVATE
-        KTSTRINGS_FIXTURES="${KTSTRINGS_FIXTURES}" KTSTRINGS_QM_DIR="${qm_dir}")
+        KTSTRINGS_FIXTURES="${KTSTRINGS_FIXTURES}" KTSTRINGS_QM_DIR="${qm_dir}" KTSTRINGS_QM_NS_DIR="${qm_ns_dir}")
     add_test(NAME ${name} COMMAND ${name})
     if(TARGET ktstrings_test_qm)
-        add_dependencies(${name} ktstrings_test_qm)
+        add_dependencies(${name} ktstrings_test_qm ktstrings_test_qm_ns)
     endif()
 endfunction()
 

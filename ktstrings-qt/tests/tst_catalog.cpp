@@ -75,6 +75,19 @@ private slots:
         QCOMPARE(resolver.resolve("shop.inject", "en", {"%2", "B"}), QString("%2|B"));
     }
 
+    void resolvesFromNamespaceContextQm() {
+        const QString nsDir = QStringLiteral(KTSTRINGS_QM_NS_DIR);
+        if (nsDir.isEmpty() || !QFile::exists(nsDir + "/shop_en.qm")) QSKIP("lrelease not found: .qm-based tests skipped");
+        QTranslator translator;  // context is the namespace here, not "ktstrings"
+        QVERIFY(translator.load(nsDir + "/shop_en.qm"));
+        QVERIFY(translator.translate("ktstrings", "shop.plain", nullptr, -1).isNull());
+        QCOMPARE(translator.translate("shop", "shop.plain", nullptr, -1), QString("Hello"));
+        QtResolver resolver(nsDir);
+        QCOMPARE(resolver.resolve("shop.plain", "de", {}), QString("Hallo"));
+        QCOMPARE(resolver.resolve("shop.welcome", "de", {"Ada", "Shop"}), QString("Willkommen bei Shop, Ada!"));
+        QCOMPARE(resolver.resolve("shop.cart.items_other", "de", {1234567}), QString("1.234.567 Artikel"));
+    }
+
     void doesNotTouchTheGlobalTranslatorChain() {
         requireQm();
         QtResolver resolver(qmDir);

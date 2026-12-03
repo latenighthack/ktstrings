@@ -35,7 +35,10 @@ import java.nio.file.Path
  * - Text is UTF-8 XML. Characters that XML 1.0 cannot represent (most C0 controls, U+FFFE/U+FFFF, lone
  *   surrogates) are rejected with a [CatalogException]; carriage returns are written as `&#13;`.
  */
-class QtEmitter : CatalogEmitter {
+class QtEmitter(
+    /** The `<context>` name written to every `.ts`: [CONTEXT] (default) or the catalog namespace. */
+    private val context: String = CONTEXT,
+) : CatalogEmitter {
     override val name = "qt"
 
     override fun emit(
@@ -57,7 +60,7 @@ class QtEmitter : CatalogEmitter {
             val out = StringBuilder()
             out.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE TS>\n")
             out.append("<TS version=\"2.1\" language=\"${qtLanguage(locale)}\" sourcelanguage=\"${qtLanguage(source.sourceLocale)}\">\n")
-            out.append("<context>\n<name>$CONTEXT</name>\n")
+            out.append("<context>\n<name>$context</name>\n")
             source.messages.forEach { (id, message) ->
                 val body = bodies[id] ?: return@forEach
                 when (body) {
@@ -82,7 +85,7 @@ class QtEmitter : CatalogEmitter {
             mapOf(
                 "namespace" to source.namespace,
                 "sourceLocale" to source.sourceLocale,
-                "context" to CONTEXT,
+                "context" to context,
                 "locales" to catalog.locales,
                 "messages" to
                     source.messages.mapValues { (_, m) ->

@@ -63,9 +63,14 @@ QString QtResolver::resolve(const QString& key, const QString& locale, const QVa
         QMutexLocker lock(&m_mutex);
         QTranslator* translator = translatorFor(ns, locale);
         if (translator != nullptr) {
-            // id-based .qm files: the id is the "source text", and the .ts context ("ktstrings", fixed by the
-            // generator) must match: with lrelease -idbased a null/empty context finds nothing (verified on Qt 6.12).
-            pattern = translator->translate("ktstrings", key.toUtf8().constData(), nullptr, -1);
+            // id-based .qm files: the id is the "source text", and the .ts context must match: with
+            // lrelease -idbased a null/empty context finds nothing (verified on Qt 6.12). The context is either
+            // "ktstrings" (default) or the catalog namespace, so try both without configuration.
+            const QByteArray id = key.toUtf8();
+            pattern = translator->translate("ktstrings", id.constData(), nullptr, -1);
+            if (pattern.isNull()) {
+                pattern = translator->translate(ns.toUtf8().constData(), id.constData(), nullptr, -1);
+            }
         }
         if (pattern.isNull()) {
             if (!m_warned.contains(key)) {
@@ -102,6 +107,7 @@ QString QtResolver::format(const QString& pattern, const QString& locale, const 
                 consumed = 2;
             }
             i += consumed;
+            // Out-of-range indices render as nothing; the catalog guarantees every %N is in range.
             if (index >= 1 && index <= arguments.size()) {
                 out.append(formatArgument(arguments.at(index - 1), qlocale));
             }

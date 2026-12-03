@@ -25,7 +25,9 @@ import Ktstrings.Shop
 Text { text: { ShopStrings.preferences; return ShopStrings.welcome(name, shop) } }
 ```
 
-The resolver looks keys up as `translate("ktstrings", id)`: `.qm` files must be built with `lrelease -idbased`
-from the generated `.ts` files (the `ktstrings` context is part of the lookup).
+The resolver looks keys up as `translate(context, id)`: `.qm` files must be built with `lrelease -idbased`
+from the generated `.ts` files, and the `.ts` context is part of the lookup. It tries the context `ktstrings`
+(default) first and then the catalog namespace (the key prefix before the first `.`), so both context naming
+modes work without configuration.
 
 Tests: `scripts/verify-qt.py` (needs Qt 6 with Qml, Test, Concurrent and LinguistTools).
