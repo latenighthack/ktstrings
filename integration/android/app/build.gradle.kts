@@ -39,6 +39,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     androidTestImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("com.latenighthack.ktstrings:ktstrings-compose")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

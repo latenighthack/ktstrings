@@ -6,6 +6,7 @@ import android.os.LocaleList
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -13,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.latenighthack.ktstrings.compose.currentKtstringsLocales
+import com.latenighthack.ktstrings.compose.resolveKtstringsWithPreferences
 import fixture.localization.AndroidTextResolver
 import fixture.localization.Messages
 import fixture.localization.resolveText
@@ -74,5 +77,26 @@ class LocaleListLocalizationTest {
             }
         }
         compose.onNodeWithText("Bienvenue, Ada").assertIsDisplayed()
+    }
+
+    @Test
+    fun composeListHelpersGiveACustomResolverTheWholeList() {
+        val context = localized("de", "fr")
+        val resolver = AndroidTextResolver(context)
+        // The platform may adjust the configured list, so compare with what the context actually reports.
+        val locales = context.resources.configuration.locales
+        val expected = List(locales.size()) { locales[it].toLanguageTag() }
+        var observed = emptyList<String>()
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                CompositionLocalProvider(LocalConfiguration provides context.resources.configuration) {
+                    observed = currentKtstringsLocales()
+                    BasicText(resolveKtstringsWithPreferences(Messages.welcome("Ada"), resolver::resolve))
+                }
+            }
+        }
+        compose.onNodeWithText("Bienvenue, Ada").assertIsDisplayed()
+        assertEquals(expected, observed)
+        assertEquals(2, observed.size)
     }
 }
