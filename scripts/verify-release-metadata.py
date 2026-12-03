@@ -23,7 +23,7 @@ if args.check_tag:
     assert tag == "v" + args.version, f"Tag {tag} does not match release {args.version}"
 assert "SNAPSHOT" not in args.version and args.version != "unspecified"
 group = args.repository.resolve() / "com/latenighthack/ktstrings"
-required = {"ktstrings", "ktstrings-jvm", "ktstrings-android", "ktstrings-js", "ktstrings-iosarm64", "ktstrings-iossimulatorarm64", "ktstrings-iosx64", "ktstrings-macosarm64", "ktstrings-macosx64", "ktstrings-compiler", "ktstrings-compose", "ktstrings-gradle-plugin", "com.latenighthack.ktstrings.gradle.plugin"}
+required = {"ktstrings", "ktstrings-jvm", "ktstrings-android", "ktstrings-js", "ktstrings-iosarm64", "ktstrings-iossimulatorarm64", "ktstrings-iosx64", "ktstrings-macosarm64", "ktstrings-macosx64", "ktstrings-linuxx64", "ktstrings-linuxarm64", "ktstrings-mingwx64", "ktstrings-compiler", "ktstrings-compose", "ktstrings-gradle-plugin", "com.latenighthack.ktstrings.gradle.plugin"}
 actual = {directory.parent.name for directory in group.glob("*/" + args.version) if directory.is_dir()}
 assert required <= actual, f"Missing publications: {required - actual}"
 ns = {"m": "http://maven.apache.org/POM/4.0.0"}

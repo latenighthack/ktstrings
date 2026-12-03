@@ -16,6 +16,9 @@ kotlin {
     iosX64()
     macosArm64()
     macosX64()
+    linuxX64()
+    linuxArm64()
+    mingwX64()
     sourceSets { commonTest.dependencies { implementation(kotlin("test")) } }
     jvmToolchain(17)
 }
