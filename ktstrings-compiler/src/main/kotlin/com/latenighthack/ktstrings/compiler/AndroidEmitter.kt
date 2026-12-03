@@ -29,10 +29,20 @@ class AndroidEmitter : CatalogEmitter {
                 appendLine("import com.latenighthack.ktstrings.*")
                 appendLine("import $androidPackage.R")
                 appendLine("class AndroidTextResolver(private val context: Context) {")
-                appendLine(
-                    "    @Suppress(\"DEPRECATION\") private fun deviceLocale(): String = if (Build.VERSION.SDK_INT >= 24) context.resources.configuration.locales[0].toLanguageTag() else context.resources.configuration.locale.toLanguageTag()",
-                )
-                appendLine("    fun resolve(value: UiText, requestedLocale: String = deviceLocale()): String {")
+                appendLine("    // The whole configuration language list in order; API 23 has only one configuration locale.")
+                appendLine("    @Suppress(\"DEPRECATION\")")
+                appendLine("    private fun deviceLocales(): List<String> {")
+                appendLine("        val configuration = context.resources.configuration")
+                appendLine("        if (Build.VERSION.SDK_INT < 24) return listOf(configuration.locale.toLanguageTag())")
+                appendLine("        val locales = configuration.locales")
+                appendLine("        return List(locales.size()) { locales[it].toLanguageTag() }")
+                appendLine("    }")
+                appendLine("    /** Selects each message's language from the whole configuration language list. */")
+                appendLine("    fun resolve(value: UiText): String = resolve(value, deviceLocales())")
+                appendLine("    /** Resolves for one locale, ignoring the configuration language list. */")
+                appendLine("    fun resolve(value: UiText, requestedLocale: String): String = resolve(value, listOf(requestedLocale))")
+                appendLine("    /** Uses the first of [preferences] that translates this message, else the source locale. */")
+                appendLine("    fun resolve(value: UiText, preferences: List<String>): String {")
                 appendLine("        if (value is LiteralText) return value.text")
                 appendLine("        value as LocalMessage")
                 appendLine(
@@ -40,7 +50,9 @@ class AndroidEmitter : CatalogEmitter {
                         source.namespace,
                     )}) { \"Wrong ktstrings catalog namespace\" }",
                 )
-                appendLine("        val selected = CatalogAvailability.select(value.id, requestedLocale)")
+                appendLine(
+                    "        val selected = LocaleSelection.select(preferences, CatalogAvailability.locales(value.id), CatalogAvailability.SOURCE_LOCALE)",
+                )
                 appendLine("        val configuration = Configuration(context.resources.configuration)")
                 appendLine("        configuration.setLocale(Locale.forLanguageTag(selected))")
                 appendLine("        val resources = context.createConfigurationContext(configuration).resources")
