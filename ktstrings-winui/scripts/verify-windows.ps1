@@ -21,7 +21,7 @@ $winui = Resolve-Path (Join-Path $PSScriptRoot '..')
 
 if ($Gradle) {
   Push-Location (Join-Path $winui '..')
-  try { & .\gradlew.bat ':ktstrings-compiler:generateWindowsTestFixtures' -q; if ($LASTEXITCODE) { throw 'gradle failed' } } finally { Pop-Location }
+  try { & bash ./gradlew ':ktstrings-compiler:generateWindowsTestFixtures' -q; if ($LASTEXITCODE) { throw 'gradle failed' } } finally { Pop-Location }
 }
 
 function Find-MakePri {

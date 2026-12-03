@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows only: reads the generated .resw through MRT Core (a resources.pri built by makepri) with the packed
+       Latenighthack.Ktstrings.WinUI package. Compiles on macOS/Linux (EnableWindowsTargeting) but skips at runtime. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RollForward>Major</RollForward>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <Platform Condition="'$(Platform)' == '' Or '$(Platform)' == 'AnyCPU'">x64</Platform>
+    <WindowsPackageType>None</WindowsPackageType>
+    <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
+    <AppxGeneratePrisForPortableLibrariesEnabled>false</AppxGeneratePrisForPortableLibrariesEnabled>
+    <KtstringsVersion Condition="'$(KtstringsVersion)' == ''">0.2.0</KtstringsVersion>
+    <KtstringsOutput Condition="'$(KtstringsOutput)' == ''">$(MSBuildThisFileDirectory)../../build/outputs/ktstrings/windows</KtstringsOutput>
+    <KtstringsDesktopText Condition="'$(KtstringsDesktopText)' == ''">$(MSBuildThisFileDirectory)../../build/desktop-text.json</KtstringsDesktopText>
+    <KtstringsCases Condition="'$(KtstringsCases)' == ''">$(MSBuildThisFileDirectory)../../../shared/cases.json</KtstringsCases>
+    <!-- Produced by scripts/verify-desktop-winui.ps1 (makepri over the generated .resw). -->
+    <KtstringsPri Condition="'$(KtstringsPri)' == ''">$(MSBuildThisFileDirectory)../../build/pri/appleproof.pri</KtstringsPri>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <AppxGeneratePriEnabled>true</AppxGeneratePriEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Latenighthack.Ktstrings.WinUI" Version="$(KtstringsVersion)" />
+    <Compile Include="$(KtstringsOutput)/generated/*.cs" />
+    <Compile Include="../SharedCases/Cases.cs" Link="Cases.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>KtstringsOutput</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsOutput)'))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>KtstringsDesktopText</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsDesktopText)'))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>KtstringsCases</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsCases)'))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>KtstringsPri</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsPri)'))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

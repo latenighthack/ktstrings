@@ -9,3 +9,5 @@
 # .NET (ktstrings-winui)
 ktstrings-winui/**/bin/
 ktstrings-winui/**/obj/
+integration/winui/**/bin/
+integration/winui/**/obj/

@@ -2,6 +2,7 @@ import { mkdtemp, writeFile, readFile, rm, mkdir, access } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const generated = process.argv[2] || process.env.KTSTRINGS_REACT_PACKAGE;
 if (!generated) throw new Error('Provide a generated npm package directory: npm test -- /path/to/react');
@@ -41,6 +42,10 @@ literal(''); useKtstrings; resolveText; heading;
   const fixture = await readFile(new URL('./runtime-fixture.mjs',import.meta.url),'utf8');
   await writeFile(join(temporary,'runtime.mjs'),fixture.replaceAll('__PACKAGE__',packageName));
   run('node',['runtime.mjs']);
+  const sharedCases = fileURLToPath(new URL('../shared/cases.json',import.meta.url));
+  const sharedFixture = await readFile(new URL('./shared-cases-fixture.mjs',import.meta.url),'utf8');
+  await writeFile(join(temporary,'shared-cases.mjs'),sharedFixture.replaceAll('__PACKAGE__',packageName));
+  run('node',['shared-cases.mjs',sharedCases]);
   await writeFile(join(temporary,'index.html'),'<div id="root"></div><script type="module" src="/entry.js"></script>');
   await writeFile(join(temporary,'entry.js'),`import React from 'react'; import {createRoot} from 'react-dom/client'; import {I18nextProvider} from 'react-i18next'; import {createInstance} from 'i18next'; import {registerKtstrings,messages} from '${packageName}'; import {useKtstrings} from '${packageName}/react'; const i18n=createInstance(); registerKtstrings(i18n); await i18n.init({lng:'en',initImmediate:false}); function App(){ const {text}=useKtstrings(); return React.createElement('p',null,text(messages.welcome({name:'Ada'}))); } createRoot(document.getElementById('root')).render(React.createElement(I18nextProvider,{i18n},React.createElement(App)));`);
   run(join(temporary,'node_modules/.bin/esbuild'),['entry.js','--bundle','--minify','--format=esm','--target=es2022','--outdir=dist']);

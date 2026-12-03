@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Consumes collectKtstringsWindows output and the locally packed Latenighthack.Ktstrings.Core package (see ../../NuGet.config). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Only a newer runtime than net8.0 may be installed on a dev machine (CI installs net8.0). -->
+    <RollForward>Major</RollForward>
+    <KtstringsVersion Condition="'$(KtstringsVersion)' == ''">0.2.0</KtstringsVersion>
+    <KtstringsOutput Condition="'$(KtstringsOutput)' == ''">$(MSBuildThisFileDirectory)../../build/outputs/ktstrings/windows</KtstringsOutput>
+    <KtstringsDesktopText Condition="'$(KtstringsDesktopText)' == ''">$(MSBuildThisFileDirectory)../../build/desktop-text.json</KtstringsDesktopText>
+    <KtstringsCases Condition="'$(KtstringsCases)' == ''">$(MSBuildThisFileDirectory)../../../shared/cases.json</KtstringsCases>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Latenighthack.Ktstrings.Core" Version="$(KtstringsVersion)" />
+    <Compile Include="$(KtstringsOutput)/generated/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>KtstringsOutput</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsOutput)'))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>KtstringsDesktopText</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsDesktopText)'))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>KtstringsCases</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsCases)'))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

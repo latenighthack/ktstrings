@@ -1,0 +1,8 @@
+<Project>
+  <!--
+    Windows App SDK's MSIX/PRI packaging targets load Visual Studio tasks that only exist on Windows. On other hosts the
+    Windows-TFM test project only has to compile (EnableWindowsTargeting), so the packaging-only targets are replaced by empty ones.
+  -->
+  <Target Name="_GetDefaultResourceLanguage" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(MSBuildProjectName)' == 'SharedCasesWindows'" />
+  <Target Name="GetMrtPackagingOutputs" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(MSBuildProjectName)' == 'SharedCasesWindows'" />
+</Project>
