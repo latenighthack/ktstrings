@@ -48,6 +48,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      # Runner images also carry newer SDKs, which `dotnet` would pick over the 8.0 one; the projects treat warnings as errors.
+      - name: Pin the .NET 8 SDK
+        run: |
+          echo '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json
+          dotnet --version
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -90,18 +95,12 @@ jobs:
             build/apple-distribution-proof/*/Proof.xcarchive
             build/published-consumers/*/build/outputs/ktstrings
             **/build/test-results
+  # Kotlin/Native has no Linux arm64 host compiler, so this x64 job also links the linuxArm64 test executable, which
+  # linux-arm64-tests then runs on an arm runner.
   linux-desktop:
-    name: linux-desktop (${{ matrix.arch }})
-    runs-on: ${{ matrix.os }}
+    name: linux-desktop (x64)
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            os: ubuntu-24.04
-          - arch: arm64
-            os: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,13 +109,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Kotlin/Native runtime tests
-        run: ./gradlew :ktstrings:linux${{ matrix.arch == 'x64' && 'X64' || 'Arm64' }}Test --max-workers=2
+      - name: Kotlin/Native linuxX64 tests and linuxArm64 test executable
+        run: ./gradlew :ktstrings:linuxX64Test :ktstrings:linkDebugTestLinuxArm64 --max-workers=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64-test-executable
+          path: ktstrings/build/bin/linuxArm64/debugTest/test.kexe
+          if-no-files-found: error
       # Qt 6.8 (the version basekit targets) from the Qt installer mirrors: Ubuntu 24.04's apt packages are Qt 6.4, which is
       # older than the 6.5 minimum of the ktstrings runtime. The base Qt package includes Qml, Test, Concurrent and
-      # LinguistTools (lrelease). Qt tests run on x64 only; arm64 runs the Kotlin/Native tests of linuxArm64.
+      # LinguistTools (lrelease). Qt tests run on x64 only.
       - name: Install Qt 6.8
-        if: matrix.arch == 'x64'
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.*'
@@ -124,10 +127,8 @@ jobs:
           arch: linux_gcc_64
           cache: true
       - name: Install Qt runtime libraries
-        if: matrix.arch == 'x64'
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libegl1
       - name: Qt resolver tests, generated .ts through lrelease, and the integration/qt fixture
-        if: matrix.arch == 'x64'
         env:
           QT_QPA_PLATFORM: offscreen
           QT_PREFIX_PATH: ${{ env.QT_ROOT_DIR }}
@@ -137,12 +138,34 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: linux-desktop-${{ matrix.arch }}-evidence
+          name: linux-desktop-x64-evidence
           path: |
             build/qt-verify/Testing
             integration/qt/build/cmake/Testing
             integration/qt/build/desktop-text.json
             **/build/test-results
+
+  linux-arm64-tests:
+    needs: linux-desktop
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-arm64-test-executable
+      # `shell: bash` enables pipefail, so a failing test executable fails the step despite the tee. The grep rejects a run
+      # that exits 0 without having run any test.
+      - name: Kotlin/Native linuxArm64 tests
+        shell: bash
+        run: |
+          chmod +x test.kexe
+          ./test.kexe --ktest_logger=GTEST 2>&1 | tee linux-arm64-tests.log
+          grep -E '\[  PASSED  \] [1-9][0-9]* tests' linux-arm64-tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-arm64-tests-evidence
+          path: linux-arm64-tests.log
 
   windows-desktop:
     runs-on: windows-latest
@@ -151,6 +174,11 @@ jobs:
       run:
         shell: bash
     steps:
+      # Git for Windows converts to CRLF on checkout by default, which breaks the ./gradlew shell script.
+      - name: Check out with LF line endings
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.sha }}
@@ -161,6 +189,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      # Runner images also carry newer SDKs, which `dotnet` would pick over the 8.0 one; the projects treat warnings as errors.
+      - name: Pin the .NET 8 SDK
+        run: |
+          echo '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json
+          dotnet --version
       - name: Kotlin/Native mingwX64 runtime tests
         run: ./gradlew :ktstrings:mingwX64Test --max-workers=2
       - name: Generate the .resw fixtures
