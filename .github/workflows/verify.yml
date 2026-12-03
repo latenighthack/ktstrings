@@ -95,8 +95,6 @@ jobs:
             build/apple-distribution-proof/*/Proof.xcarchive
             build/published-consumers/*/build/outputs/ktstrings
             **/build/test-results
-  # Kotlin/Native has no Linux arm64 host compiler, so this x64 job also links the linuxArm64 test executable, which
-  # linux-arm64-tests then runs on an arm runner.
   linux-desktop:
     name: linux-desktop (x64)
     runs-on: ubuntu-24.04
@@ -109,13 +107,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Kotlin/Native linuxX64 tests and linuxArm64 test executable
-        run: ./gradlew :ktstrings:linuxX64Test :ktstrings:linkDebugTestLinuxArm64 --max-workers=2
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-arm64-test-executable
-          path: ktstrings/build/bin/linuxArm64/debugTest/test.kexe
-          if-no-files-found: error
+      - name: Kotlin/Native linuxX64 runtime tests
+        run: ./gradlew :ktstrings:linuxX64Test --max-workers=2
       # Qt 6.8 (the version basekit targets) from the Qt installer mirrors: Ubuntu 24.04's apt packages are Qt 6.4, which is
       # older than the 6.5 minimum of the ktstrings runtime. The base Qt package includes Qml, Test, Concurrent and
       # LinguistTools (lrelease). Qt tests run on x64 only.
@@ -145,8 +138,28 @@ jobs:
             integration/qt/build/desktop-text.json
             **/build/test-results
 
+  # Kotlin/Native has no Linux arm64 host compiler: the test executable is linked on x64 and run on an arm runner.
+  linux-arm64-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Link the linuxArm64 test executable
+        run: ./gradlew :ktstrings:linkDebugTestLinuxArm64 --max-workers=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64-test-executable
+          path: ktstrings/build/bin/linuxArm64/debugTest/test.kexe
+          if-no-files-found: error
+
   linux-arm64-tests:
-    needs: linux-desktop
+    needs: linux-arm64-build
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:

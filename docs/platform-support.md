@@ -89,7 +89,7 @@ The affected cases carry the platform's own result under `overrides`, with the r
 
 | What | macOS | Linux CI | Windows CI |
 | --- | --- | --- | --- |
-| Runtime Kotlin/Native tests | `macosArm64Test` | `linuxX64Test`, `linuxArm64Test` (arm64 runner) | `mingwX64Test` |
+| Runtime Kotlin/Native tests | `macosArm64Test` | `linuxX64Test`, linuxArm64 `test.kexe` (built on x64 by `linkDebugTestLinuxArm64`, run on an arm64 runner) | `mingwX64Test` |
 | `.ts` accepted by `lrelease`, Qt resolver and QML tests, `integration/qt` | `scripts/verify-qt.py`, `scripts/verify-desktop-qt.py` | same, with Qt 6.8 | not run |
 | C# core tests, generated `Strings`, Windows TFM compile, `integration/winui` (Core resolver) | `scripts/verify-winui.sh`, `scripts/verify-desktop-winui.sh` | not run | `ktstrings-winui/scripts/verify-windows.ps1`, `scripts/verify-desktop-winui.ps1` |
 | `.resw` accepted by `makepri`, MRT Core resolver tests | not run | not run | yes |

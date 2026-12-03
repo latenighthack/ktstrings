@@ -15,8 +15,6 @@ export DOTNET_ROOT="${DOTNET_ROOT:-/opt/homebrew/opt/dotnet/libexec}"
 export DOTNET_ROLL_FORWARD="${DOTNET_ROLL_FORWARD:-Major}"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 
-skipped=()
-
 echo "==> Generating fixtures"
 ./gradlew :ktstrings-compiler:generateWindowsTestFixtures -q
 
@@ -25,27 +23,16 @@ echo "==> Core tests (net8.0)"
 dotnet test tests/Latenighthack.Ktstrings.Core.Tests
 
 echo "==> Building Windows-targeted projects (compile only on this host)"
-if dotnet build src/Latenighthack.Ktstrings.WinUI -c Release && dotnet build tests/Latenighthack.Ktstrings.WinUI.Tests -c Release; then
-  :
-else
-  skipped+=("Windows TFM build (WindowsAppSDK targets)")
-fi
+dotnet build src/Latenighthack.Ktstrings.WinUI -c Release
+dotnet build tests/Latenighthack.Ktstrings.WinUI.Tests -c Release
 
 echo "==> Packing (local directory only)"
 rm -rf build/packages
 dotnet pack src/Latenighthack.Ktstrings.Core -c Release
-if dotnet pack src/Latenighthack.Ktstrings.WinUI -c Release; then
-  :
-else
-  skipped+=("WinUI package")
-fi
+dotnet pack src/Latenighthack.Ktstrings.WinUI -c Release
 ls build/packages
 
 echo
 echo "==> Not run on this host (needs Windows; see ktstrings-winui/scripts/verify-windows.ps1):"
 echo "    - makepri over the generated .resw"
 echo "    - Latenighthack.Ktstrings.WinUI.Tests (MRT Core reading a resources.pri); they are compiled here but skipped at runtime"
-for item in "${skipped[@]:-}"; do
-  [ -n "$item" ] && echo "    - FAILED/SKIPPED: $item"
-done
-exit 0
