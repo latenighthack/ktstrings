@@ -17,20 +17,12 @@ public sealed record SharedCase(
     string? Locale,
     string? Key,
     string? Expected,
-    string? ExpectedSuffix,
     string Kind,
     JsonElement DesktopText)
 {
     public void AssertResult(string actual)
     {
-        if (ExpectedSuffix is not null)
-        {
-            if (!actual.EndsWith(ExpectedSuffix, StringComparison.Ordinal))
-            {
-                throw new Xunit.Sdk.XunitException($"{Id}: '{actual}' does not end with '{ExpectedSuffix}'");
-            }
-        }
-        else if (actual != Expected)
+        if (actual != Expected)
         {
             throw new Xunit.Sdk.XunitException($"{Id}: expected '{Expected}', got '{actual}'");
         }
@@ -64,7 +56,6 @@ internal static class Inputs
                 Text("locale"),
                 Text("key"),
                 Text("expected"),
-                Text("expectedSuffix"),
                 Text("kind") ?? "resource",
                 byId[id]));
         }

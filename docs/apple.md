@@ -16,7 +16,7 @@ let resolver = AppleMessagesResolver(bundlePath: nil)
 let text = resolver.resolve(text: heading, requestedLocale: "fr-CA")
 ```
 
-The resolver selects a complete message using exact locale, progressively less-specific locale, then the catalog source locale. Foundation performs native plural selection and formatting with the selected language. Native formatting may use locale-specific grouping and digits; for example, English Foundation formats `Int.MAX_VALUE` as `2,147,483,647`.
+The resolver selects a complete message using exact locale, progressively less-specific locale, then the catalog source locale. Foundation performs native plural selection and formatting with the selected language. Native formatting may use locale-specific grouping and digits; for example, English Foundation formats `Int.MAX_VALUE` as `2,147,483,647`. Android, React, Qt and WinUI print the ungrouped `2147483647`.
 
 SwiftUI on iOS and macOS can retain a typed reference and resolve it using the view's locale environment. Changing that environment rerenders the same reference. The complete [LocalizedHeading example](../integration/apple/LocalizedHeading.swift) is compiled and rendered by the Apple consumer proof:
 

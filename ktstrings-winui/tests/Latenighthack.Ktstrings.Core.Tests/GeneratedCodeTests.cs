@@ -87,17 +87,17 @@ public class GeneratedStringsTests
     }
 
     [Fact]
-    public void SourceLocaleReordersAndGroupsIntegers()
+    public void SourceLocaleReordersAndPrintsPlainIntegers()
     {
         Use("en-US");
-        Assert.Equal("Hi Ann, 1,234,567 new", Shop.Strings.Welcome("Ann", 1234567));
+        Assert.Equal("Hi Ann, 1234567 new", Shop.Strings.Welcome("Ann", 1234567));
     }
 
     [Fact]
     public void TranslationRepeatsAndReorders()
     {
         Use("de-AT", "en");
-        Assert.Equal("1.234.567 neu: Hallo Ann (1.234.567)", Shop.Strings.Welcome("Ann", 1234567));
+        Assert.Equal("1234567 neu: Hallo Ann (1234567)", Shop.Strings.Welcome("Ann", 1234567));
     }
 
     [Fact]
@@ -132,11 +132,10 @@ public class GeneratedStringsTests
     }
 
     [Fact]
-    public void ArabicTranslationUsesCultureNumbers()
+    public void ArabicTranslationUsesAsciiDigits()
     {
         Use("ar-EG");
-        var n = 1234.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ar"));
-        Assert.Equal($"مرحبا Ann {n}", Shop.Strings.Welcome("Ann", 1234));
+        Assert.Equal("مرحبا Ann 1234", Shop.Strings.Welcome("Ann", 1234));
     }
 
     [Fact]

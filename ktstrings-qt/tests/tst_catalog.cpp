@@ -61,7 +61,7 @@ private slots:
         QCOMPARE(resolver.resolve("shop.welcome", "de", {"Ada", "Shop"}), QString("Willkommen bei Shop, Ada!"));
         QCOMPARE(resolver.resolve("shop.welcome", "en-GB", {"Ada", "Shop"}), QString("Hello Ada at Shop"));
         QCOMPARE(resolver.resolve("shop.cart.items_one", "en", {1}), QString("1 item"));
-        QCOMPARE(resolver.resolve("shop.cart.items_other", "de", {1234567}), QString("1.234.567 Artikel"));
+        QCOMPARE(resolver.resolve("shop.cart.items_other", "de", {1234567}), QString("1234567 Artikel"));
         QCOMPARE(resolver.resolve("shop.percent", "en", {5}), QString("5% off, 100% sure"));
         QCOMPARE(resolver.resolve("shop.percent", "de", {5}), QString("5% Rabatt, 100% sicher"));
         QCOMPARE(resolver.resolve("shop.digits", "en", {5}), QString("51st place"));
@@ -85,7 +85,7 @@ private slots:
         QtResolver resolver(nsDir);
         QCOMPARE(resolver.resolve("shop.plain", "de", {}), QString("Hallo"));
         QCOMPARE(resolver.resolve("shop.welcome", "de", {"Ada", "Shop"}), QString("Willkommen bei Shop, Ada!"));
-        QCOMPARE(resolver.resolve("shop.cart.items_other", "de", {1234567}), QString("1.234.567 Artikel"));
+        QCOMPARE(resolver.resolve("shop.cart.items_other", "de", {1234567}), QString("1234567 Artikel"));
     }
 
     void doesNotTouchTheGlobalTranslatorChain() {
@@ -163,7 +163,7 @@ private slots:
         QCOMPARE(strings.welcome("Ada", "Shop"), QString("Hi Ada @ Shop"));
         strings.setPreferences({"de-DE"});
         QCOMPARE(strings.welcome("Ada", "Shop"), QString("Willkommen bei Shop, Ada!"));
-        QCOMPARE(strings.cartItems(1234567), QString("1.234.567 Artikel"));
+        QCOMPARE(strings.cartItems(1234567), QString("1234567 Artikel"));
         strings.setPreferences({"fr", "en-GB"});
         QCOMPARE(strings.cartItems(1), QString("1 item (GB)"));
         QCOMPARE(strings.cartItems(2), QString("2 items (GB)"));
@@ -182,10 +182,9 @@ private slots:
         QtResolver resolver(qmDir);
         ShopStrings strings(&resolver);
         strings.setPreferences({"ar"});
-        const QLocale ar("ar");
         const QList<QPair<int, QString>> expected{{0, "zero"}, {1, "one"}, {2, "two"}, {3, "few"}, {11, "many"}, {100, "other"}};
         for (const auto& [count, category] : expected) {
-            QCOMPARE(strings.cartItems(count), QStringLiteral("%1 %2").arg(ar.toString(count), category));
+            QCOMPARE(strings.cartItems(count), QStringLiteral("%1 %2").arg(QString::number(count), category));
         }
     }
 
@@ -224,12 +223,12 @@ private slots:
         QScopedPointer<QObject> object(component.create());
         QVERIFY2(object, qPrintable(component.errorString()));
         QCOMPARE(object->property("text").toString(), QString("Hi Ada @ Shop"));
-        QCOMPARE(object->property("items").toString(), QString("1,234,567 items"));
+        QCOMPARE(object->property("items").toString(), QString("1234567 items"));
 
         // Bindings that read `preferences` re-evaluate when it changes (QML does not track reads inside an invokable).
         strings->setPreferences({"de"});
         QCOMPARE(object->property("text").toString(), QString("Willkommen bei Shop, Ada!"));
-        QCOMPARE(object->property("items").toString(), QString("1.234.567 Artikel"));
+        QCOMPARE(object->property("items").toString(), QString("1234567 Artikel"));
         ShopStrings::setResolver(nullptr);
     }
 };

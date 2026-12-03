@@ -1,4 +1,3 @@
-using System.Globalization;
 using Xunit;
 
 namespace Latenighthack.Ktstrings.Tests;
@@ -28,20 +27,19 @@ public class FormatterTests
     public void PercentIsLiteral() =>
         Assert.Equal("100% of 7", KtstringsFormatter.Format("100% of {0}", "en", new object[] { 7 }));
 
-    [Fact]
-    public void IntegersUseCultureGrouping()
+    [Theory]
+    [InlineData("de-DE")]
+    [InlineData("en-US")]
+    [InlineData("fr")]
+    [InlineData("ar")]
+    [InlineData("ar-EG")]
+    [InlineData("fa")]
+    public void IntegersArePlainAsciiDigitsInEveryLocale(string locale)
     {
-        Assert.Equal("1.234.567", KtstringsFormatter.Format("{0}", "de-DE", new object[] { 1234567 }));
-        Assert.Equal("1,234,567", KtstringsFormatter.Format("{0}", "en-US", new object[] { 1234567 }));
-        Assert.Equal("-12", KtstringsFormatter.Format("{0}", "en", new object[] { -12 }));
-        Assert.Equal("2,147,483,647", KtstringsFormatter.Format("{0}", "en", new object[] { int.MaxValue }));
-    }
-
-    [Fact]
-    public void ArabicUsesArabicCulture()
-    {
-        var expected = 1234567.ToString("N0", CultureInfo.GetCultureInfo("ar"));
-        Assert.Equal($"[{expected}]", KtstringsFormatter.Format("[{0}]", "ar", new object[] { 1234567 }));
+        Assert.Equal("1234567", KtstringsFormatter.Format("{0}", locale, new object[] { 1234567 }));
+        Assert.Equal("-1234567", KtstringsFormatter.Format("{0}", locale, new object[] { -1234567 }));
+        Assert.Equal("2147483647", KtstringsFormatter.Format("{0}", locale, new object[] { int.MaxValue }));
+        Assert.Equal("-2147483648", KtstringsFormatter.Format("{0}", locale, new object[] { int.MinValue }));
     }
 
     [Fact]
@@ -51,8 +49,8 @@ public class FormatterTests
     [Fact]
     public void UnderscoreLocaleAndUnknownLocale()
     {
-        Assert.Equal("1.234", KtstringsFormatter.Format("{0}", "de_DE", new object[] { 1234 }));
-        Assert.Equal("1,234", KtstringsFormatter.Format("{0}", "not a locale!", new object[] { 1234 }));
+        Assert.Equal("1234", KtstringsFormatter.Format("{0}", "de_DE", new object[] { 1234 }));
+        Assert.Equal("1234", KtstringsFormatter.Format("{0}", "not a locale!", new object[] { 1234 }));
     }
 
     [Fact]

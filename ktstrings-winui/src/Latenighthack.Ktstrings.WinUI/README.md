@@ -16,3 +16,6 @@ title.Text = Strings.CheckoutItems(count: 3);
 `Strings/<locale>/Resources.resw` files. Add the `.resw` files to the app project (`PRIResource`), and the generated
 `.cs` files to the compilation. For messages resolved on the Kotlin side (`DesktopText.Resource`), call
 `new KtstringsResolver().Resolve(key, locale, arguments)` with the values from the resource.
+
+Integer arguments are printed as plain ASCII digits with no grouping in every locale, the same as Android and React
+(Apple groups them by locale).

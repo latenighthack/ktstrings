@@ -1,7 +1,6 @@
 #include "ktstrings/QtResolver.h"
 
 #include <QDir>
-#include <QLocale>
 #include <QMutexLocker>
 #include <QTranslator>
 #include <QtDebug>
@@ -14,18 +13,20 @@ bool isDigit(QChar c) {
     return c >= QLatin1Char('0') && c <= QLatin1Char('9');
 }
 
-QString formatArgument(const QVariant& value, const QLocale& locale) {
+// Integers are plain ASCII digits with no grouping in every locale, as on Android (%d) and React; QString::number
+// ignores the locale.
+QString formatArgument(const QVariant& value) {
     switch (value.typeId()) {
         case QMetaType::Int:
         case QMetaType::Short:
         case QMetaType::Long:
         case QMetaType::LongLong:
-            return locale.toString(value.toLongLong());
+            return QString::number(value.toLongLong());
         case QMetaType::UInt:
         case QMetaType::UShort:
         case QMetaType::ULong:
         case QMetaType::ULongLong:
-            return locale.toString(value.toULongLong());
+            return QString::number(value.toULongLong());
         default:
             return value.toString();
     }
@@ -83,8 +84,7 @@ QString QtResolver::resolve(const QString& key, const QString& locale, const QVa
     return format(pattern, locale, arguments);
 }
 
-QString QtResolver::format(const QString& pattern, const QString& locale, const QVariantList& arguments) {
-    const QLocale qlocale(QString(locale).replace(QLatin1Char('-'), QLatin1Char('_')));
+QString QtResolver::format(const QString& pattern, const QString& /*locale*/, const QVariantList& arguments) {
     QString out;
     out.reserve(pattern.size() + 16);
     const qsizetype size = pattern.size();
@@ -109,7 +109,7 @@ QString QtResolver::format(const QString& pattern, const QString& locale, const 
             i += consumed;
             // Out-of-range indices render as nothing; the catalog guarantees every %N is in range.
             if (index >= 1 && index <= arguments.size()) {
-                out.append(formatArgument(arguments.at(index - 1), qlocale));
+                out.append(formatArgument(arguments.at(index - 1)));
             }
             continue;
         }

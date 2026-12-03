@@ -22,6 +22,9 @@ is testable on macOS/Linux and reusable without the Windows App SDK. Version `0.
 5. For Kotlin-resolved `DesktopText.Resource(key, locale, arguments)`, call `resolver.Resolve(key, locale, arguments)`.
 
 Locale choice and plural category are decided in generated code (same rules as Kotlin); MRT only looks up the exact locale.
+Integer arguments are printed as plain ASCII digits with no grouping (`-` for negatives) in every locale, the same as
+Android and React. Apple groups them by locale.
+
 A custom `.resw` file name is passed as `new KtstringsResolver(new ResourceManager(), "<name>")`.
 
 ## Tests and verification

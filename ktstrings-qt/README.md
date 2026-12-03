@@ -30,4 +30,7 @@ from the generated `.ts` files, and the `.ts` context is part of the lookup. It 
 (default) first and then the catalog namespace (the key prefix before the first `.`), so both context naming
 modes work without configuration.
 
+Integer arguments are printed as plain ASCII digits with no grouping (`-` for negatives) in every locale, the same as
+Android and React. Apple groups them by locale.
+
 Tests: `scripts/verify-qt.py` (needs Qt 6 with Qml, Test, Concurrent and LinguistTools).

@@ -23,7 +23,7 @@ public class ResolverTests
         var lookup = new FakeLookup();
         lookup.Values[("shop_0welcome", "de-DE")] = "{1} neu, {0}";
         var resolver = new LookupResolver(lookup);
-        Assert.Equal("1.234 neu, Ann", resolver.Resolve("shop.welcome", "de-DE", new object[] { "Ann", 1234 }));
+        Assert.Equal("1234 neu, Ann", resolver.Resolve("shop.welcome", "de-DE", new object[] { "Ann", 1234 }));
         Assert.Equal(new[] { ("shop_0welcome", "de-DE") }, lookup.Calls);
     }
 

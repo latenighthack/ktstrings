@@ -10,8 +10,8 @@ public static class KtstringsFormatter
 {
     /// <summary>
     /// <c>string.Format(culture, pattern, arguments)</c> with <c>culture = CultureInfo.GetCultureInfo(locale)</c>.
-    /// Integer arguments are rendered with the culture's number format ("N0": grouping separators, culture minus sign), as Apple
-    /// Foundation does; plain <c>{0}</c> would otherwise ignore the culture for integers. Strings are inserted unchanged.
+    /// Integer arguments are rendered as plain ASCII digits with no grouping (invariant "D", '-' sign) in every locale, as on
+    /// Android (<c>%d</c>) and React. Strings are inserted unchanged.
     /// An unknown locale falls back to the invariant culture.
     /// </summary>
     public static string Format(string pattern, string locale, IReadOnlyList<object> arguments)
@@ -21,7 +21,9 @@ public static class KtstringsFormatter
         for (var i = 0; i < values.Length; i++)
         {
             var argument = arguments[i];
-            values[i] = argument is int or long or short or byte ? ((IFormattable)argument).ToString("N0", culture) : argument;
+            values[i] = argument is int or long or short or byte or sbyte or uint or ulong or ushort
+                ? ((IFormattable)argument).ToString("D", CultureInfo.InvariantCulture)
+                : argument;
         }
 
         return string.Format(culture, pattern, values);

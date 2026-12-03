@@ -1,5 +1,7 @@
 #include <QtTest>
 
+#include <limits>
+
 #include "ktstrings/QtResolver.h"
 
 using ktstrings::QtResolver;
@@ -32,11 +34,15 @@ private slots:
             << QVariantList{QStringLiteral("%2"), QStringLiteral("B")} << "%2 B";
         QTest::newRow("value-percents-verbatim") << "%1" << "en" << QVariantList{QStringLiteral("100%% %1")} << "100%% %1";
         QTest::newRow("value-with-digits") << "%1%2" << "en" << QVariantList{QStringLiteral("x"), QStringLiteral("1")} << "x1";
-        QTest::newRow("int-de") << "%1 Artikel" << "de" << QVariantList{1234567} << "1.234.567 Artikel";
-        QTest::newRow("int-en") << "%1" << "en" << QVariantList{1234567} << "1,234,567";
-        QTest::newRow("int-en-GB-bcp47") << "%1" << "en-GB" << QVariantList{1234} << "1,234";
-        QTest::newRow("int-negative-de") << "%1" << "de" << QVariantList{-1234567} << "-1.234.567";
-        QTest::newRow("int-max") << "%1" << "en" << QVariantList{2147483647} << "2,147,483,647";
+        QTest::newRow("int-de") << "%1 Artikel" << "de" << QVariantList{1234567} << "1234567 Artikel";
+        QTest::newRow("int-en") << "%1" << "en" << QVariantList{1234567} << "1234567";
+        QTest::newRow("int-en-GB-bcp47") << "%1" << "en-GB" << QVariantList{1234} << "1234";
+        QTest::newRow("int-negative-de") << "%1" << "de" << QVariantList{-1234567} << "-1234567";
+        QTest::newRow("int-max") << "%1" << "en" << QVariantList{2147483647} << "2147483647";
+        QTest::newRow("int-ar-ascii") << "%1" << "ar" << QVariantList{1234567} << "1234567";
+        QTest::newRow("int-ar-EG-ascii") << "%1" << "ar-EG" << QVariantList{-1234} << "-1234";
+        QTest::newRow("int-fa-ascii") << "%1" << "fa" << QVariantList{1234} << "1234";
+        QTest::newRow("int-min") << "%1" << "de" << QVariantList{std::numeric_limits<int>::min()} << "-2147483648";
         QTest::newRow("string-digits-verbatim") << "%1" << "de" << QVariantList{QStringLiteral("1234567")} << "1234567";
         QVariantList many;
         for (int i = 1; i <= 12; ++i) many.append(QStringLiteral("v%1").arg(i));

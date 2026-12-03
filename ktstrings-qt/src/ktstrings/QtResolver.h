@@ -31,12 +31,13 @@ public:
 
     /// `key` is `<namespace>.<id>` (plus `_<category>` for plurals); `locale` is BCP 47 (`en-GB`)
     /// and is used verbatim in the `.qm` file name. `arguments` are positional (`%1`...): ints are
-    /// formatted with `QLocale(locale)`, everything else with `QVariant::toString()`.
+    /// plain ASCII digits with no grouping in every locale (as on Android and React), everything else is
+    /// `QVariant::toString()`.
     QString resolve(const QString& key, const QString& locale, const QVariantList& arguments) const;
 
     /// Single-pass `%N` substitution. `%%` -> `%`; `%N` / `%NN` (1-2 digits, `%0N` allowed) ->
     /// argument N (1-based) or nothing when out of range; a lone `%` is kept. Substituted values
-    /// are never re-scanned. Public so formatting can be tested without `.qm` files.
+    /// are never re-scanned. `locale` does not affect the output. Public so formatting can be tested without `.qm` files.
     static QString format(const QString& pattern, const QString& locale, const QVariantList& arguments);
 
     QString qmDirectory() const { return m_directory; }
