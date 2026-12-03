@@ -66,5 +66,17 @@ class ReactEmitterTest {
         assertTrue(Files.exists(output.resolve("react/locales/en.json")))
         assertContains(Files.readString(output.resolve("react/index.js")), "skipOnVariables:true")
         assertContains(Files.readString(output.resolve("react/package.json")), "./react")
+
+        // A string or a preference list, matched per message against that message's locales.
+        val index = Files.readString(output.resolve("react/index.js"))
+        assertContains(index, "selectLocale(value.id,Array.isArray(requested) ? requested : [requested])")
+        assertContains(index, "for (const preference of preferences)")
+        assertContains(index, "matchLocale(metadata.availability[id], preference)")
+        assertContains(index, "parts.findIndex(part => part.length === 1)")
+        assertContains(index, "requestedLocale || instance.language || metadata.sourceLocale")
+        assertContains(index, "fallbackLng:false")
+        val signature = "requestedLocale?: string | readonly string[]"
+        assertContains(Files.readString(output.resolve("react/index.d.ts")), "value: UiText, $signature): string;")
+        assertContains(Files.readString(output.resolve("react/react.d.ts")), "useKtstrings($signature)")
     }
 }

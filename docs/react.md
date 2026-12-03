@@ -27,13 +27,15 @@ async function mount(element: HTMLElement) {
 }
 ```
 
-Keep your existing i18next instance and `I18nextProvider`. Registration adds bundled resources; it does not initialize an instance or mutate a global singleton. The package root can be imported without React. The hook uses react-i18next subscriptions for language changes. `resolveText(instance, value, requestedLocale?)` works independently for servers, tests and other presentation code.
+Keep your existing i18next instance and `I18nextProvider`. Registration adds bundled resources; it does not initialize an instance or mutate a global singleton. The package root can be imported without React. The hook uses react-i18next subscriptions for language changes. `resolveText(instance, value, requestedLocale?)` (`requestedLocale?: string | readonly string[]`) works independently for servers, tests and other presentation code.
 
-Use `useKtstrings('fr-CA')` when a component needs an explicit locale override. For app-wide switching, call `applicationI18next.changeLanguage(locale)` on the provider's instance. Both paths resolve typed message values at presentation time; catalog translations are already bundled and require no network request.
+Use `useKtstrings('fr-CA')` when a component needs an explicit locale override, or pass an ordered preference list such as `useKtstrings(navigator.languages)`. With no argument, the hook and `resolveText` use the instance's current i18next language (`instance.language`). For app-wide switching, call `applicationI18next.changeLanguage(locale)` on the provider's instance. Both paths resolve typed message values at presentation time; catalog translations are already bundled and require no network request.
 
 For SSR, register on a per-request instance, initialize the intended locale before rendering, and reuse that locale during hydration. Do not detect a different browser language during initial hydration.
 
-Whole-message availability selects exact, parent, then source language before invoking i18next. Generated lookups isolate interpolation arguments from i18next configuration and disable nesting and recursive interpolation. Render returned strings as ordinary React text nodes. Locale resource JSON uses compiler-controlled interpolation delimiters recorded in the metadata; consumers using resources directly must also apply those delimiters.
+The locale is chosen per message, before invoking i18next, with the same rule as Kotlin's `LocaleSelection`. Each preference is tried in order against the locales that translate that message: underscores become hyphens, surrounding space is trimmed, everything from the first single-letter subtag is dropped, and the tag is matched case-insensitively, removing trailing subtags until it matches. The first preference that matches wins; otherwise the source locale is used. A single string is a one-element list, and an empty list selects the source locale. With `['ja', 'fr']`, a message translated into Japanese renders in Japanese while one translated only into French renders in French. Language tag aliases are not rewritten (`iw` does not match `he`).
+
+Generated lookups isolate interpolation arguments from i18next configuration and disable nesting and recursive interpolation. Render returned strings as ordinary React text nodes. Locale resource JSON uses compiler-controlled interpolation delimiters recorded in the metadata; consumers using resources directly must also apply those delimiters.
 
 Verify a generated package using the committed acceptance catalog:
 

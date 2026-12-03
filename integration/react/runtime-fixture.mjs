@@ -16,6 +16,14 @@ assert.equal(resolveText(i18n,heading,'fr-CA'),'Bienvenue, Ada');
 assert.equal(resolveText(i18n,heading,' fr '),'Bienvenue, Ada');
 assert.equal(resolveText(i18n,messages.itemsCount({count:2}),'ar'),'2 items'); // Arabic message absent: English grammar
 assert.equal(resolveText(i18n,literal('')),'');
+// A preference list is matched per message: ja translates items.count but not welcome.
+const preferences=Object.freeze(['ja','fr']);
+assert.equal(resolveText(i18n,messages.itemsCount({count:2}),preferences),'2 個');
+assert.equal(resolveText(i18n,heading,preferences),'Bienvenue, Ada');
+assert.equal(resolveText(i18n,heading,['not valid!!','fr_CA-u-ca-gregory']),'Bienvenue, Ada');
+assert.equal(resolveText(i18n,heading,[]),'Welcome, Ada');
+assert.equal(resolveText(i18n,heading,['x-private','de']),'Welcome, Ada');
+assert.equal(i18n.language,'en');
 const generic=literal('Generic');
 assert.equal(resolveText(i18n,decodeText({kind:'message',namespace:'acceptance',id:'items.count',arguments:{count:3}},generic)),'3 items');
 assert.equal(resolveText(i18n,decodeText({kind:'message',namespace:'acceptance',id:'future',arguments:{},fallbackText:''},generic)),'');
@@ -41,6 +49,8 @@ const html=renderToString(tree);
 assert.equal(html,'<h1>Welcome, Ada</h1>');
 const dom=new JSDOM('<div id="root">'+html+'</div>',{url:'https://fixture.invalid'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+function Preferred(){const {text}=useKtstrings(['ja','fr']);return React.createElement('p',null,text(heading)+' / '+text(messages.itemsCount({count:2})));}
+assert.equal(renderToString(React.createElement(I18nextProvider,{i18n},React.createElement(Preferred))),'<p>Bienvenue, Ada / 2 個</p>');
 const errors=[];
 let root;
 await act(async()=>{root=hydrateRoot(document.getElementById('root'),tree,{onRecoverableError:error=>errors.push(error)});});

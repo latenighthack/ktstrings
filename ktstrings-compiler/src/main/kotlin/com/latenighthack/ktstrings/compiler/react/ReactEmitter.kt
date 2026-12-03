@@ -146,15 +146,23 @@ export function registerKtstrings(instance) {
   else { const listener = () => { instance.off('initialized',listener); apply(); }; instance.on('initialized',listener); }
   return instance;
 }
-function selectLocale(id, requested) {
-  const available = metadata.availability[id];
-  let locale;
-  try { locale = Intl.getCanonicalLocales(requested.trim().replaceAll('_','-'))[0]; } catch { locale = metadata.sourceLocale; }
-  while (locale) {
-    const match = available.find(value => value.toLowerCase() === locale.toLowerCase());
+// Mirrors Kotlin's LocaleSelection.select(preferences, availableLocales, sourceLocale).
+function matchLocale(available, requested) {
+  let candidate = requested.replaceAll('_','-').trim();
+  const parts = candidate.split('-');
+  const extension = parts.findIndex(part => part.length === 1);
+  if (extension >= 0) candidate = parts.slice(0,extension).join('-');
+  while (candidate) {
+    const match = available.find(value => value.toLowerCase() === candidate.toLowerCase());
     if (match) return match;
-    const separator = locale.lastIndexOf('-');
-    locale = separator < 0 ? '' : locale.slice(0,separator);
+    const separator = candidate.lastIndexOf('-');
+    candidate = separator < 0 ? '' : candidate.slice(0,separator);
+  }
+}
+function selectLocale(id, preferences) {
+  for (const preference of preferences) {
+    const match = matchLocale(metadata.availability[id], preference);
+    if (match) return match;
   }
   return metadata.sourceLocale;
 }
@@ -163,7 +171,8 @@ export function resolveText(instance, value, requestedLocale) {
   if (value.namespace !== namespace || !own(metadata.contracts,value.id)) throw new TypeError('Unknown local message');
   const checked = construct(value.id,value.arguments);
   const contract = metadata.contracts[value.id];
-  const language = selectLocale(value.id,requestedLocale || instance.language || metadata.sourceLocale);
+  const requested = requestedLocale || instance.language || metadata.sourceLocale;
+  const language = selectLocale(value.id,Array.isArray(requested) ? requested : [requested]);
   const options = {lng:language,lngs:[language],ns:namespace,keySeparator:false,nsSeparator:false,fallbackLng:false,joinArrays:false,returnObjects:false,postProcess:[],applyPostProcessor:false,skipInterpolation:false,nest:false,interpolation:{prefix:metadata.prefix,suffix:metadata.suffix,escapeValue:false,skipOnVariables:true}};
   contract.arguments.forEach((argument,index) => { options['a'+index] = checked.arguments[argument.name]; });
   if (contract.selector) options.count = checked.arguments[contract.selector];
@@ -208,7 +217,7 @@ export declare const messages: { $factories };
 export declare function literal(text: string): LiteralText;
 export declare function decodeText(input: unknown, generic: UiText, diagnostic?: (error: {code: string; namespace?: string; id?: string}) => void): UiText;
 export declare function registerKtstrings(instance: i18n): i18n;
-export declare function resolveText(instance: i18n, value: UiText, requestedLocale?: string): string;
+export declare function resolveText(instance: i18n, value: UiText, requestedLocale?: string | readonly string[]): string;
 export declare const namespace: string;
 export declare const resources: Record<string, Record<string, Record<string, string>>>;
 export declare const catalogMetadata: Readonly<Record<string, unknown>>;
@@ -230,7 +239,7 @@ export function useKtstrings(requestedLocale) {
             """
 import type { i18n } from 'i18next';
 import type { UiText } from './index.js';
-export declare function useKtstrings(requestedLocale?: string): { text(value: UiText): string; i18n: i18n; ready: boolean };
+export declare function useKtstrings(requestedLocale?: string | readonly string[]): { text(value: UiText): string; i18n: i18n; ready: boolean };
             """.trimIndent(),
         )
         write(

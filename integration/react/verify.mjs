@@ -36,7 +36,13 @@ messages.welcome({});
 messages.itemsCount({count:'3'});
 // @ts-expect-error Extra constructor argument
 messages.welcome({name:'Ada',lng:'ar'});
-literal(''); useKtstrings; resolveText; heading;
+declare const i18n: Parameters<typeof resolveText>[0];
+const preferences: readonly string[] = ['ja','fr'];
+resolveText(i18n,heading); resolveText(i18n,heading,'fr'); resolveText(i18n,heading,preferences);
+// @ts-expect-error Preferences are strings
+resolveText(i18n,heading,[1]);
+function Component() { useKtstrings(); useKtstrings('fr'); useKtstrings(preferences); }
+literal(''); heading; Component;
 `);
   run(join(temporary,'node_modules/.bin/tsc'),['--noEmit','--strict','--skipLibCheck','--module','NodeNext','--moduleResolution','NodeNext','--target','ES2022','contracts.ts']);
   const fixture = await readFile(new URL('./runtime-fixture.mjs',import.meta.url),'utf8');
