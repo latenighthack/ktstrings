@@ -160,4 +160,23 @@ object LocaleSelection {
 
         return sourceLocale
     }
+
+    /**
+     * Picks the first preference (in order) that matches an available locale after truncation;
+     * falls back to [sourceLocale] when none do. A single preference equals [select] for that locale.
+     */
+    fun select(
+        preferences: List<String>,
+        availableLocales: List<String>,
+        sourceLocale: String,
+    ): String {
+        for (preference in preferences) {
+            val selected = select(preference, availableLocales, NO_MATCH)
+            if (selected != NO_MATCH) return selected
+        }
+
+        return sourceLocale
+    }
+
+    private const val NO_MATCH = "\u0000no-match"
 }
