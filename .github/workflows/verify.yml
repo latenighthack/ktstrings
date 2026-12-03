@@ -154,8 +154,18 @@ jobs:
           java-version: '17'
       # Caches resolved plugins and dependencies between runs, so fewer requests can hit a transient repository failure.
       - uses: gradle/actions/setup-gradle@v4
+      # --info: Gradle reports any repository failure during plugin resolution as "plugin was not found"; the HTTP status
+      # only shows in the info log.
       - name: Link the linuxArm64 test executable
-        run: ./gradlew :ktstrings:linkDebugTestLinuxArm64 --max-workers=2
+        run: ./gradlew :ktstrings:linkDebugTestLinuxArm64 --max-workers=2 --stacktrace --info
+      - name: Show what the plugin repositories answer from this runner
+        if: failure()
+        run: |
+          marker=org/jlleitschuh/gradle/ktlint/org.jlleitschuh.gradle.ktlint.gradle.plugin/14.2.0/org.jlleitschuh.gradle.ktlint.gradle.plugin-14.2.0.pom
+          for base in https://dl.google.com/dl/android/maven2 https://plugins.gradle.org/m2 https://repo.maven.apache.org/maven2; do
+            echo "== $base/$marker"
+            curl -sSL --max-time 30 -D - -o /dev/null "$base/$marker" || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: linux-arm64-test-executable
