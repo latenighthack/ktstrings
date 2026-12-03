@@ -1,1 +1,1 @@
-{"schemaVersion":1,"locale":"he","messages":{"welcome":{"text":"שלום, {name}"}}}
+{"schemaVersion":1,"locale":"he","messages":{"welcome":{"text":"שלום, {name}"},"reordered":{"plural":"quantity","cases":{"one":"{quantity} פריט","two":"{name}: {quantity} פריטים ({name})","other":"{name}: {quantity} פריטים ({name})"}}}}

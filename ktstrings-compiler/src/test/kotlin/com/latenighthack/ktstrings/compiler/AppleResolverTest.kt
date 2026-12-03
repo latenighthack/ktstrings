@@ -14,6 +14,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /**
  * Compiles the generated AppleMessagesResolver on the JVM, with stand-ins for the cinterop helpers that return the
@@ -25,7 +26,7 @@ class AppleResolverTest {
     private fun text(value: String) = Body.Text(listOf(Token.Literal(value)))
 
     @Test
-    fun integersArePrintedWithoutALocaleAndSubstitutedAsCStrings() {
+    fun argumentsReachFoundationAsCStringsAndStringsAreInsertedAfterFormatting() {
         val tokens =
             listOf(
                 Token.Placeholder("name"),
@@ -57,16 +58,49 @@ class AppleResolverTest {
 
         val resources = directory.resolve("apple/resources/en.lproj")
         val strings = Files.readString(resources.resolve("Ktstrings_app.strings"))
-        assertContains(strings, "\"summary\" = \"%1\$@ 100%% %2\$s/%3\$s\";")
+        assertContains(strings, "\"summary\" = \"%1\$s 100%% %2\$s/%3\$s\";")
         // The plural selector keeps its integer in slot 2 and is printed from the appended slot 4.
         val plurals = Files.readString(resources.resolve("Ktstrings_app.stringsdict"))
         assertContains(plurals, "<string>%2\$#@quantity@</string>")
-        assertContains(plurals, "<key>other</key><string>%1\$@ 100%% %4\$s/%3\$s</string>")
+        assertContains(plurals, "<key>other</key><string>%1\$s 100%% %4\$s/%3\$s</string>")
 
+        // `%@` would make Foundation add bidirectional isolates around a string argument.
+        assertFalse("\$@" in strings || "\$@" in plurals)
         val native = Files.readString(directory.resolve("apple/native/Ktstrings_app.m"))
+        assertContains(native, "uuid_string_t marker0;\n    ktstrings_marker(marker0);")
+        assertContains(native, "withString:value options:NSLiteralSearch")
         assertContains(native, "snprintf(printed1, sizeof printed1, \"%d\", arg1);")
-        assertContains(native, "@\"summary\", arg0, printed1, printed2);")
-        assertContains(native, "@\"items\", arg0, arg1, printed2, printed1);")
+        assertContains(native, "@\"summary\", marker0, printed1, printed2), marker0, arg0);")
+        assertContains(native, "@\"items\", marker0, arg1, printed2, printed1), marker0, arg0);")
+    }
+
+    @Test
+    fun everyStringArgumentGetsItsOwnMarker() {
+        val arguments = listOf(Argument("first", ArgumentType.STRING), Argument("second", ArgumentType.STRING))
+        // Reordered, repeated and followed by text that looks like format specifiers.
+        val tokens =
+            listOf(
+                Token.Placeholder("second"),
+                Token.Placeholder("first"),
+                Token.Placeholder("second"),
+                Token.Literal(" %@ %1\$s %%"),
+            )
+        val catalog =
+            CompiledCatalog(
+                Catalog("app", "en", linkedMapOf("pair" to Message("pair", null, arguments, Body.Text(tokens)))),
+                emptyMap(),
+                "48",
+            )
+        AppleEmitter().emit(catalog, GenerationOptions(platforms = setOf("apple"), frameworkName = "Shared"), directory)
+
+        val strings = Files.readString(directory.resolve("apple/resources/en.lproj/Ktstrings_app.strings"))
+        assertContains(strings, "\"pair\" = \"%2\$s%1\$s%2\$s %%@ %%1\$s %%%%\";")
+        val native = Files.readString(directory.resolve("apple/native/Ktstrings_app.m"))
+        assertContains(
+            native,
+            "return ktstrings_insert(ktstrings_insert(ktstrings_format(bundlePath, locale, @\"pair\", marker0, marker1), " +
+                "marker0, arg0), marker1, arg1);",
+        )
     }
 
     @Test

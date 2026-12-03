@@ -54,7 +54,8 @@ def shared_case_checks():
     selected = [case for case in cases if "apple" in case["platforms"]]
     required = {"welcome-second-preference", "welcome-translated-in-second-preference-only", "welcome-translated-in-neither-preference",
                 "items-en-1234-ungrouped", "items-en-1234567-ungrouped", "items-en-2147483647-ungrouped",
-                "items-ja-1234567-plain-digits", "items-ar-1234567-plain-digits"}
+                "items-ja-1234567-plain-digits", "items-ar-1234567-plain-digits",
+                "welcome-special-characters", "reordered-he-1-omits-name", "reordered-he-2", "reordered-he-1234567-special-characters"}
     matching = {"welcome-iw-finds-he", "welcome-malformed-preference-uses-source", "welcome-malformed-preference-is-skipped", "welcome-extension-tag"}
     assert required | matching <= {case["id"] for case in selected}, "Required shared cases no longer list apple"
     lines = []

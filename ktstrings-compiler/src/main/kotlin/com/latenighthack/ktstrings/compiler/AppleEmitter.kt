@@ -6,12 +6,18 @@ import java.nio.file.Path
 /**
  * Foundation is the formatting engine; generated code only selects complete messages.
  *
- * Integers are printed as plain ASCII digits, like every other output. Foundation's `%d` groups and localizes them
- * under the message locale, and that locale cannot be dropped because plural selection depends on it. So the generated
- * helpers print each integer into a C string without a locale and the format strings substitute it with `%s`. (`%@`
- * would not do: in right-to-left languages Foundation surrounds `%@` arguments with bidirectional isolate characters.)
- * A plural selector is still passed as an integer in its own slot, for Foundation to select the category, and its
- * printed form is appended as one extra argument after the declared ones.
+ * Every argument reaches Foundation as a `%s` C string of ASCII, so its text matches every other output.
+ *
+ * Integers are printed as plain digits first: Foundation's `%d` groups and localizes them under the message locale, and
+ * that locale cannot be dropped because plural selection depends on it. A plural selector is still passed as an integer
+ * in its own slot, for Foundation to select the category, and its printed form is appended as one extra argument after
+ * the declared ones.
+ *
+ * String arguments never reach Foundation's formatter. `%@` would surround them with the bidirectional isolates U+2068
+ * and U+2069 in right-to-left text, and `%s` decodes its bytes in the system C-string encoding, not UTF-8. So the helper
+ * formats with a random ASCII marker (a UUID) in each string argument's place and then replaces the markers with the
+ * arguments by literal code-unit search. Neither the catalog nor an argument can contain a marker that did not exist
+ * when it was written, so inserted text is never substituted again.
  */
 class AppleEmitter : CatalogEmitter {
     override val name = "apple"
@@ -68,7 +74,7 @@ class AppleEmitter : CatalogEmitter {
         }
 
         val header = StringBuilder("#import <Foundation/Foundation.h>\n#include <stdint.h>\nNS_ASSUME_NONNULL_BEGIN\n")
-        val implementation = StringBuilder("#import \"$table.h\"\n")
+        val implementation = StringBuilder("#import \"$table.h\"\n#include <uuid/uuid.h>\n")
         implementation
             .append(
                 """
@@ -102,6 +108,14 @@ class AppleEmitter : CatalogEmitter {
                     va_end(arguments);
                     return result;
                 }
+                static void ktstrings_marker(uuid_string_t marker) {
+                    uuid_t uuid;
+                    uuid_generate_random(uuid);
+                    uuid_unparse(uuid, marker);
+                }
+                static NSString * _Nullable ktstrings_insert(NSString * _Nullable text, const char *marker, NSString *value) {
+                    return [text stringByReplacingOccurrencesOfString:@(marker) withString:value options:NSLiteralSearch range:NSMakeRange(0, text.length)];
+                }
 
                 """.trimIndent(),
             ).append('\n')
@@ -122,19 +136,28 @@ class AppleEmitter : CatalogEmitter {
             val selector = (message.body as? Body.Plural)?.selector
             val declared =
                 message.arguments.mapIndexed { index, argument ->
-                    if (argument.type == ArgumentType.STRING || argument.name == selector) "arg$index" else "printed$index"
+                    when {
+                        argument.type == ArgumentType.STRING -> "marker$index"
+                        argument.name == selector -> "arg$index"
+                        else -> "printed$index"
+                    }
                 }
             val printedSelector = selector?.let { name -> "printed${message.arguments.indexOfFirst { it.name == name }}" }
             val values = (declared + listOfNotNull(printedSelector)).joinToString("") { ", $it" }
             implementation.append(signature).append(" {\n")
+            var result = "ktstrings_format(bundlePath, locale, @\"${quoted(id)}\"$values)"
             message.arguments.forEachIndexed { index, argument ->
                 if (argument.type == ArgumentType.INT) {
                     // 12 bytes hold "-2147483648" and its terminator.
                     implementation.append("    char printed$index[12];\n")
                     implementation.append("    snprintf(printed$index, sizeof printed$index, \"%d\", arg$index);\n")
+                } else {
+                    implementation.append("    uuid_string_t marker$index;\n")
+                    implementation.append("    ktstrings_marker(marker$index);\n")
+                    result = "ktstrings_insert($result, marker$index, arg$index)"
                 }
             }
-            implementation.append("    return ktstrings_format(bundlePath, locale, @\"${quoted(id)}\"$values);\n}\n")
+            implementation.append("    return $result;\n}\n")
         }
 
         header.append("NS_ASSUME_NONNULL_END\n")
@@ -221,7 +244,7 @@ class AppleEmitter : CatalogEmitter {
                     val slot = message.arguments.indexOfFirst { it.name == token.name }
                     // The selector's own slot holds the integer; its printed form is the appended argument.
                     val printed = if (token.name == selector) message.arguments.size else slot
-                    "%${printed + 1}\$${if (message.arguments[slot].type == ArgumentType.STRING) "@" else "s"}"
+                    "%${printed + 1}\$s"
                 }
             }
         }

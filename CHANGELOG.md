@@ -11,8 +11,9 @@ Check these before upgrading an existing app.
 - **Integer arguments are plain ASCII digits on every platform:** no grouping, no native digits, `-` for negatives.
   - iOS and macOS apps will see a change: "1,234 items" becomes "1234 items", and locales with native digits (such as Arabic) now show ASCII digits.
   - Android apps change in locales whose number format uses native digits (such as `fa`, `ar-EG`, `bn`, `mr`, `my`, `ne`); these now show ASCII digits.
-  - Generated Android resources use `%n$s` instead of `%n$d`. Generated Apple tables use `%n$s` and take preformatted C strings, so read them only through `AppleMessagesResolver`. Code that calls `getString` or `getQuantityString` on the Android resources can keep passing integers.
+  - Generated Android resources use `%n$s` instead of `%n$d`. Generated Apple tables use `%n$s` and take C strings, so read them only through `AppleMessagesResolver`. Code that calls `getString` or `getQuantityString` on the Android resources can keep passing integers.
   - To keep a localized number, format it in the app and declare the argument as a string. Plural selectors must stay integers.
+- **String arguments on iOS and macOS:** existing apps no longer get Foundation's invisible U+2068/U+2069 direction marks around string arguments in right-to-left languages such as Hebrew and Arabic, so strings now compare equal across platforms. An app that relied on that isolation to render mixed-direction text can wrap the values itself before passing them.
 - Android: without a requested locale, `AndroidTextResolver` (and Compose `resolveText()`) chooses each message's language from the whole configuration language list, not only its first entry.
 - Android: the generated `AndroidTextResolver.resolve` default parameter is now separate overloads. Recompile code that uses it; a bare `resolver::resolve` reference may be ambiguous.
 - React: `resolveText` and `useKtstrings` accept an ordered preference list as well as one locale, and select the language per message.

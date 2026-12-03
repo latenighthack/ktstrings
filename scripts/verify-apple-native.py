@@ -44,6 +44,16 @@ int main(int argc, char **argv) { @autoreleasepool {
     check(ktstrings_appleproof_items_count(bundle, @"fr", 0), @"0 élément");
     check(ktstrings_appleproof_reordered(bundle, @"en", @"Ada", 1), @"Ada: 1 item (Ada)");
     check(ktstrings_appleproof_reordered(bundle, @"en", @"Ada", 3), @"Ada: 3 items (Ada)");
+    // Exact: string arguments are inserted unchanged, with no bidirectional isolates, and are never substituted again.
+    NSString *nul = [NSString stringWithFormat:@"a%Cb", (unichar)0];
+    NSArray *names = @[@"Ada", @"עדה", @"مرحبا", @"😀👩‍👩‍👧", @"漢字", @"é e\u0301", @"\u0301", @"100% %", @"%@ %1$@ %1$s %s %d %%", @"%1$#@quantity@", @"", nul];
+    for (NSString *name in names) {
+        check(ktstrings_appleproof_welcome(bundle, @"he", name), [@"שלום, " stringByAppendingString:name]);
+        check(ktstrings_appleproof_welcome(bundle, @"fr", name), [@"Bienvenue, " stringByAppendingString:name]);
+        check(ktstrings_appleproof_reordered(bundle, @"en", name, 3), [@[name, @": 3 items (", name, @")"] componentsJoinedByString:@""]);
+        check(ktstrings_appleproof_reordered(bundle, @"he", name, 2), [@[name, @": 2 פריטים (", name, @")"] componentsJoinedByString:@""]);
+        check(ktstrings_appleproof_reordered(bundle, @"he", name, 1), @"1 פריט");
+    }
     check(ktstrings_appleproof_literal(bundle, @"en"), @"100% {braces} \\ \"quote\"\n$({name})");
     int quantities[] = {0, 1, 2, 3, 11, 100};
     NSArray *suffixes = @[@"صفر", @"واحد", @"اثنان", @"قليل", @"كثير", @"آخر"];
@@ -56,7 +66,7 @@ int main(int argc, char **argv) { @autoreleasepool {
         if (!ar || [ar isEqualToString:@"items.count"]) return 2;
     }
     if (ktstrings_appleproof_welcome(@"/missing.framework", @"en", @"Ada") != nil) return 3;
-    puts("Foundation native proof passed: source/French/Arabic, selector position, repetition, literals, ungrouped ASCII integers, missing bundle");
+    puts("Foundation native proof passed: source/French/Arabic, selector position, repetition, literals, unchanged string arguments, ungrouped ASCII integers, missing bundle");
 } return 0; }
 ''')
 binary = output / "proof"
