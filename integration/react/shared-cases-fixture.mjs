@@ -1,5 +1,5 @@
 // Runs the cases of integration/shared/cases.json that list "react" against the installed package. The React catalog
-// (integration/react/localization) is a subset of the shared one: welcome en/fr and items.count en, so only cases
+// (integration/react/localization) is a subset of the shared one: welcome en/fr/ar and items.count en, so only cases
 // whose result does not depend on the other locales list "react". Copied next to verify.mjs's temporary consumer;
 // __PACKAGE__ is replaced by the generated package name and the cases file path is argv[2].
 import assert from 'node:assert/strict';
@@ -19,7 +19,18 @@ let ran = 0;
 for (const c of shared.cases.filter(c => c.platforms.includes('react'))) {
   assert.ok(build[c.message], `${c.id}: no React builder for ${c.message}`);
   const expected = c.overrides?.react ?? c.expected;
-  assert.equal(resolveText(i18n, build[c.message](c.arguments), c.preferences[0]), expected, c.id);
+  const value = build[c.message](c.arguments);
+  let actual;
+  if (c.preferences.length > 1) {
+    // resolveText takes one locale. A list can only be given to i18next itself (as its language detectors do with
+    // navigator.languages); resolveText then reads instance.language.
+    await i18n.changeLanguage(c.preferences);
+    actual = resolveText(i18n, value);
+    await i18n.changeLanguage('en');
+  } else {
+    actual = resolveText(i18n, value, c.preferences[0]);
+  }
+  assert.equal(actual, expected, c.id);
   ran++;
 }
 assert.ok(ran >= 8, `only ${ran} shared cases ran`);

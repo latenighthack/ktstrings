@@ -42,7 +42,7 @@ ktstrings_qt_add_catalog(app URI Ktstrings.Shop GENERATED_DIR ${KTSTRINGS_OUTPUT
 ktstrings_qt_add_qm(app_qm TS_DIR ${KTSTRINGS_OUTPUT} QM_DIR ${CMAKE_BINARY_DIR}/ktstrings)
 ```
 
-`QtResolver` is created for the `.qm` directory and set with `<X>Strings::setResolver()` before the QML engine creates the singleton. It looks keys up in the exact locale (never through `QCoreApplication`'s translator chain), formats integers with `QLocale(locale)`, and logs a missing key once and returns it.
+`QtResolver` is created for the `.qm` directory and set with `<X>Strings::setResolver()` before the QML engine creates the singleton. It looks keys up in the exact locale (never through `QCoreApplication`'s translator chain), prints integers as plain ASCII digits with no grouping in every locale (the same as Android and React; Apple groups them), and logs a missing key once and returns it.
 
 **QML bindings.** QML does not track what a `Q_INVOKABLE` reads internally. A binding that must follow locale changes has to read the singleton's `preferences` property itself: `text: { ShopStrings.preferences; return ShopStrings.welcome(name) }`.
 
@@ -67,7 +67,7 @@ var text = Strings.Welcome("Ada");                    // typed accessor
 var same = resolver.Resolve("appleproof.welcome", "fr", new object[] { "Ada" });   // a DesktopText.Resource
 ```
 
-Formatting uses `string.Format(CultureInfo.GetCultureInfo(locale), …)`, so integers are grouped by the locale (`N0`-style). A missing key is logged once and returned. See [ktstrings-winui](../ktstrings-winui/README.md). Nothing here publishes the NuGet packages; `dotnet pack` writes them to `ktstrings-winui/build/packages`.
+Integer arguments are printed as plain ASCII digits with no grouping in every locale (the same as Android and React; Apple groups them). A missing key is logged once and returned. See [ktstrings-winui](../ktstrings-winui/README.md). Nothing here publishes the NuGet packages; `dotnet pack` writes them to `ktstrings-winui/build/packages`.
 
 ## Desktop text values and plural rules
 
@@ -77,7 +77,15 @@ Plural rules are generated from ICU4J at build time as integer comparisons (Kotl
 
 ## Shared parity cases and where they run
 
-[`integration/shared/cases.json`](../integration/shared/cases.json) lists catalog messages, locale preferences, arguments and the expected strings, derived from the Android, Apple and React fixtures. Kotlin resolves each case to `DesktopText` (`integration/shared/kotlin`), and the Qt and WinUI fixtures assert both the chosen key and locale and the final string; the React acceptance runs the cases that list `react`. Integer grouping is the one known difference: Apple and the desktop hosts group by locale (`1,234 items`), Android (`%d`) and React print `1234 items`; the cases record both strings.
+[`integration/shared/cases.json`](../integration/shared/cases.json) lists catalog messages, locale preferences, arguments and the expected strings, derived from the Android, Apple and React fixtures. Kotlin resolves each case to `DesktopText` (`integration/shared/kotlin`), and the Qt and WinUI fixtures assert both the chosen key and locale and the final string; the React acceptance runs the cases that list `react`. Qt, WinUI, Android (`%d`) and React print integers as plain ASCII digits with no grouping in every locale (`1234 items`). Apple groups them by locale (`1,234 items`); those cases record Apple's string under `overrides`.
+
+**Several preferred locales.** Kotlin, Qt and WinUI take an ordered list and, for each message, use the first preference that has a translation of that message. The other platforms differ:
+
+- Apple: `AppleMessagesResolver` takes one `requestedLocale`, so a list cannot be passed.
+- React: `resolveText` takes one locale. A list given to `i18next.changeLanguage` selects one language for the instance (without `supportedLngs`, the first entry), and a message missing there falls back to the source locale, not to the next preference.
+- Android: `AndroidTextResolver` without an explicit `requestedLocale` uses only `configuration.locales[0]`, so later entries of the system or app `LocaleList` are not tried.
+
+The affected cases carry the platform's own result under `overrides`, with the reason in `divergence`.
 
 | What | macOS | Linux CI | Windows CI |
 | --- | --- | --- | --- |
