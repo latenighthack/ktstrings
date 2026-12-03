@@ -13,7 +13,11 @@ adb = shutil.which('adb') or str(sdk / 'platform-tools/adb')
 
 def run(*args):
     print('+', ' '.join(map(str, args)), flush=True)
-    return subprocess.check_output(list(map(str, args)), text=True, cwd=root, stderr=subprocess.STDOUT)
+    result = subprocess.run(list(map(str, args)), text=True, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if result.returncode != 0:
+        print(result.stdout, flush=True)
+        raise SystemExit(f'command failed with exit code {result.returncode}')
+    return result.stdout
 
 print(run(root/'gradlew', '-p', fixture, ':catalog:assembleRelease', ':catalogReverse:assembleRelease', ':resourceOnly:verifyKtstringsPackaging', ':app:assembleRelease', ':app:bundleRelease', ':app:assembleReleaseAndroidTest', '--console=plain'))
 aar = fixture/'catalog/build/outputs/aar/catalog-release.aar'

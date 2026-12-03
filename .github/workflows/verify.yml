@@ -109,6 +109,8 @@ jobs:
           java-version: '17'
       # Caches resolved plugins and dependencies between runs, so fewer requests can hit a transient repository failure.
       - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve Gradle plugins (with retries)
+        run: scripts/gradle-resolve-plugins.sh
       - name: Kotlin/Native linuxX64 runtime tests
         run: ./gradlew :ktstrings:linuxX64Test --max-workers=2
       # Qt 6.8 (the version basekit targets) from the Qt installer mirrors: Ubuntu 24.04's apt packages are Qt 6.4, which is
@@ -154,6 +156,8 @@ jobs:
           java-version: '17'
       # Caches resolved plugins and dependencies between runs, so fewer requests can hit a transient repository failure.
       - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve Gradle plugins (with retries)
+        run: scripts/gradle-resolve-plugins.sh
       # --info: Gradle reports any repository failure during plugin resolution as "plugin was not found"; the HTTP status
       # only shows in the info log.
       - name: Link the linuxArm64 test executable
@@ -215,6 +219,9 @@ jobs:
           java-version: '17'
       # Caches resolved plugins and dependencies between runs, so fewer requests can hit a transient repository failure.
       - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve Gradle plugins (with retries)
+        shell: bash
+        run: scripts/gradle-resolve-plugins.sh
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -260,6 +267,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+      - name: Resolve Gradle plugins (with retries)
+        run: scripts/gradle-resolve-plugins.sh . integration/android
       - name: Enable emulator hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

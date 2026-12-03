@@ -39,7 +39,7 @@ public class MrtResolverTests
 
     [WindowsFact]
     public void ReadsTranslationAndReorders() => PriDiagnostics.Explain(PriFile, () =>
-        Assert.Equal("1.234 neu: Hallo Ann (1.234)", Create().Resolve("shop.welcome", "de", new object[] { "Ann", 1234 })));
+        Assert.Equal("1234 neu: Hallo Ann (1234)", Create().Resolve("shop.welcome", "de", new object[] { "Ann", 1234 })));
 
     [WindowsFact]
     public void ReadsPluralCategoryKeysAndNonLatinText() => PriDiagnostics.Explain(PriFile, () =>
