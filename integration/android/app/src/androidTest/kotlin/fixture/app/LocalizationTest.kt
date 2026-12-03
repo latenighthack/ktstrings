@@ -36,6 +36,9 @@ class LocalizationTest {
                 "en",
             ),
         )
+        // The *-plain-digits cases of integration/shared/cases.json (the Arabic wording is this catalog's own).
+        assertEquals("1234567 個", resolver.resolve(Messages.itemsCount(1234567), "ja"))
+        assertEquals("1234567 عنصرًا", resolver.resolve(Messages.itemsCount(1234567), "ar"))
         assertEquals("B | -2 | A | B | 100%", resolver.resolve(Messages.argumentOrder("A", -2, "B"), "en"))
         assertEquals("A | A", resolver.resolve(Messages.argumentOrder("A", -2, "B"), "fr"))
         assertTrue(resolver.resolve(Messages.itemsCount(0), "ar").contains("لا عناصر"))

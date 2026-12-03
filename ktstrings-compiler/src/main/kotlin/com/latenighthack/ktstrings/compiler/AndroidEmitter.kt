@@ -64,7 +64,9 @@ class AndroidEmitter : CatalogEmitter {
                         message.arguments.joinToString { arg ->
                             "(value.arguments.getValue(${KotlinEmitter.quote(
                                 arg.name,
-                            )}) as ArgumentValue.${if (arg.type == ArgumentType.STRING) "StringValue" else "IntValue"}).value"
+                            )}) as ArgumentValue.${if (arg.type == ArgumentType.STRING) "StringValue" else "IntValue"}).value" +
+                                // Printed here: the formatter's %d would use the message locale's digits (fa, ar-EG, bn).
+                                if (arg.type == ArgumentType.INT) ".toString()" else ""
                         }
                     val call =
                         if (message.body is Body.Plural) {
@@ -160,7 +162,8 @@ fun UiText.resolveText(requestedLocale: String? = null): String {
 
                     is Token.Placeholder -> {
                         val index = message.arguments.indexOfFirst { it.name == token.name }
-                        "%${index + 1}\$${if (message.arguments[index].type == ArgumentType.STRING) "s" else "d"}"
+                        // %s for integers too: %d prints native digits in some locales.
+                        "%${index + 1}\$s"
                     }
                 }
             }

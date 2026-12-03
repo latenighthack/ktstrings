@@ -11,6 +11,7 @@ import java.io.PrintStream
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /** Compiles the generated AndroidTextResolver against minimal android.* stand-ins and runs it on the JVM. */
@@ -87,6 +88,34 @@ class AndroidResolverTest {
                 }
                 """,
         )
+
+    @Test
+    fun integersAreSubstitutedAsStringsSoNoLocaleDigitsApply() {
+        val tokens = listOf(Token.Placeholder("name"), Token.Literal(": "), Token.Placeholder("count"))
+        val arguments = listOf(Argument("name", ArgumentType.STRING), Argument("count", ArgumentType.INT))
+        val catalog =
+            CompiledCatalog(
+                Catalog(
+                    "app",
+                    "en",
+                    linkedMapOf(
+                        "summary" to Message("summary", null, arguments, Body.Text(tokens)),
+                        "items" to Message("items", null, arguments, Body.Plural("count", linkedMapOf("other" to tokens))),
+                    ),
+                ),
+                emptyMap(),
+                "48",
+            )
+        AndroidEmitter().emit(catalog, GenerationOptions(kotlinPackage = "fixture", androidPackage = "fixture.app"), directory)
+
+        val values = directory.resolve("android/resources/values")
+        assertContains(Files.readString(values.resolve("strings.xml")), "%1\$s: %2\$s")
+        assertContains(Files.readString(values.resolve("plurals.xml")), "%1\$s: %2\$s")
+        val resolver = Files.readString(directory.resolve("android/kotlin/fixture/AndroidTextResolver.kt"))
+        assertContains(resolver, "(value.arguments.getValue(\"count\") as ArgumentValue.IntValue).value.toString()")
+        // The plural quantity itself stays an integer.
+        assertContains(resolver, "(value.arguments.getValue(\"count\") as ArgumentValue.IntValue).value, ")
+    }
 
     @Test
     fun defaultResolutionMatchesTheWholeLanguageList() {
