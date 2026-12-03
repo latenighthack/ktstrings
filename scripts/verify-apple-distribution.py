@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 parser = argparse.ArgumentParser()
 parser.add_argument("xcframework", type=pathlib.Path)
@@ -21,6 +22,7 @@ if args.simulator is None:
     choices = [device for runtime, devices in inventory["devices"].items() if "iOS" in runtime for device in devices if device.get("isAvailable", True)]
     assert choices, "Apple proof requires an available iOS simulator"
     args.simulator = next((device["udid"] for device in choices if "Basekit bindings acceptance" == device["name"]), choices[0]["udid"])
+    print("Simulator:", [(runtime, device["name"]) for runtime, devices in inventory["devices"].items() for device in devices if device["udid"] == args.simulator], flush=True)
 xcframework = args.xcframework.resolve()
 output = args.output.resolve() / args.kind
 output.mkdir(parents=True, exist_ok=True)
@@ -96,9 +98,18 @@ for framework in frameworks:
 swift = r'''import UIKit
 import SwiftUI
 import Shared
+// A Release build traps a failed Swift.precondition without any message, so name the failing check on the console first.
+func precondition(_ condition: @autoclosure () -> Bool, _ message: String = "", line: UInt = #line) {
+    if !condition() {
+        print("KTSTRINGS_CHECK_FAILED App.swift:\(line) \(message)")
+        exit(1)
+    }
+}
 @main final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        setbuf(stdout, nil) // keep what was printed if the app dies
+        print("KTSTRINGS_APP_LAUNCHED")
         let resolver = AppleMessagesResolver(bundlePath: nil)
         let greeting = Messages.shared.welcome(name: "Ada")
         precondition(resolver.resolve(text: greeting, requestedLocale: "fr-CA") == "Bienvenue, Ada")
@@ -185,20 +196,59 @@ run("codesign", "--force", "--sign", "-", app)
 run("codesign", "--verify", "--deep", "--strict", app)
 run("xcrun", "simctl", "bootstatus", args.simulator, "-b")
 run("xcrun", "simctl", "install", args.simulator, app)
+
+def launch_app():
+    """Launch with the console attached. Retries only while the app has not reported that it started: right after a
+    first boot (CI runners) a launch can fail, hang or return without any app output. Once it has started, its result
+    is final, so a failing check or a crash is never retried."""
+    command = ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", args.simulator, "com.example.ktstrings.appleproof"]
+    for attempt in range(1, 4):
+        try:
+            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+            console, status = result.stdout, f"exit status {result.returncode}"
+        except subprocess.TimeoutExpired as timeout:
+            console, status = timeout.stdout or b"", "timed out"
+        text = f"--- launch attempt {attempt}: {status}\n" + console.decode(errors="replace")
+        print(text, flush=True)
+        with (output / "simulator-launch.log").open("a") as log:
+            log.write(text + "\n")
+        if b"KTSTRINGS_APP_LAUNCHED" in console:
+            break
+        time.sleep(30)
+    return console
+
+def print_diagnostics(since):
+    """What the simulator recorded about the app, for a launch that did not pass."""
+    try:
+        records = subprocess.run(["xcrun", "simctl", "spawn", args.simulator, "log", "show", "--last", "20m", "--style", "compact",
+                                  "--predicate", 'process == "Proof" OR eventMessage CONTAINS "com.example.ktstrings.appleproof"'],
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180).stdout.decode(errors="replace")
+    except subprocess.TimeoutExpired:
+        records = "log show timed out"
+    (output / "simulator-system.log").write_text(records)
+    print("\n".join(records.splitlines()[-200:]))
+    for report in (pathlib.Path.home() / "Library/Logs/DiagnosticReports").glob("Proof*.ips"):
+        if report.stat().st_mtime >= since:
+            shutil.copy2(report, output / (report.stem + ".crash.log"))
+            print(report.read_text(errors="replace")[:20000])
+
+(output / "simulator-launch.log").unlink(missing_ok=True)
 catalog = repository / "integration/apple/localization"
 with tempfile.TemporaryDirectory(prefix="runtime-without-catalog-", dir=output) as hidden:
     moved = pathlib.Path(hidden) / "localization"
     if catalog.is_dir():
         catalog.rename(moved)
     try:
-        launch = run("xcrun", "simctl", "launch", "--console", args.simulator, "com.example.ktstrings.appleproof", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        started = time.time()
+        console = launch_app()
     finally:
         if moved.is_dir():
             moved.rename(catalog)
-print(launch.stdout.decode())
-assert b"KTSTRINGS_APPLE_SIMULATOR_PASS" in launch.stdout, "Simulator did not prove native lookup"
-assert b"KTSTRINGS_UIKIT_SWIFTUI_IOS_PASS" in launch.stdout, "UIKit/SwiftUI did not prove locale updates"
-assert b"KTSTRINGS_SHARED_CASES_PASS" in launch.stdout, "Simulator did not run the apple shared cases"
+if b"KTSTRINGS_APPLE_SIMULATOR_PASS" not in console:
+    print_diagnostics(started)
+assert b"KTSTRINGS_APPLE_SIMULATOR_PASS" in console, "Simulator did not prove native lookup"
+assert b"KTSTRINGS_UIKIT_SWIFTUI_IOS_PASS" in console, "UIKit/SwiftUI did not prove locale updates"
+assert b"KTSTRINGS_SHARED_CASES_PASS" in console, "Simulator did not run the apple shared cases"
 archive = output / "Proof.xcarchive"
 run("xcodebuild", "-project", project, "-scheme", "Proof", "-configuration", "Release", "-destination", "generic/platform=iOS", "-archivePath", archive, "archive", stdout=(output / "archive-build.log").open("w"), stderr=subprocess.STDOUT)
 archived_app = archive / "Products/Applications/Proof.app"
