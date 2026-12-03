@@ -38,7 +38,7 @@ public class MrtSharedCasesTests
 
     /// <summary>The packaged KtstringsResolver (MRT Core, Language qualifier = Kotlin's locale) over every shared case.</summary>
     [WindowsFact]
-    public void ResolverWithKotlinDesktopTextThroughMrt()
+    public void ResolverWithKotlinDesktopTextThroughMrt() => PriDiagnostics.Explain(Pri.File, () =>
     {
         var resolver = Create();
         foreach (var c in Inputs.Load())
@@ -51,11 +51,11 @@ public class MrtSharedCasesTests
                     Inputs.Arguments(c.DesktopText));
             c.AssertResult(actual);
         }
-    }
+    });
 
     /// <summary>The generated static Strings class over MRT Core.</summary>
     [WindowsFact]
-    public void GeneratedStringsThroughMrt()
+    public void GeneratedStringsThroughMrt() => PriDiagnostics.Explain(Pri.File, () =>
     {
         Catalog.Strings.Resolver = Create();
         foreach (var c in Inputs.Load().Where(c => !c.Message.StartsWith('$')))
@@ -72,5 +72,73 @@ public class MrtSharedCasesTests
             };
             c.AssertResult(actual);
         }
+    });
+}
+
+/// <summary>What MRT Core sees in the PRI, appended to a failing test so the CI log explains itself.</summary>
+internal static class PriDiagnostics
+{
+    public static T Explain<T>(string priFile, Func<T> test)
+    {
+        try
+        {
+            return test();
+        }
+        catch (Exception e)
+        {
+            throw new Xunit.Sdk.XunitException($"{e}\n{Describe(priFile)}");
+        }
+    }
+
+    public static void Explain(string priFile, Action test) =>
+        Explain(priFile, () =>
+        {
+            test();
+            return true;
+        });
+
+    private static string Describe(string priFile)
+    {
+        var text = new System.Text.StringBuilder($"PRI: {priFile}\n");
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.GetDirectoryName(priFile)!, "*.pri"))
+            {
+                text.AppendLine($"  file {Path.GetFileName(file)} ({new FileInfo(file).Length} bytes)");
+            }
+
+            var manager = new ResourceManager(priFile);
+            var map = manager.MainResourceMap;
+            text.AppendLine($"  Resources subtree present: {map.TryGetSubtree("Resources") is not null}");
+            text.AppendLine($"  MainResourceMap.ResourceCount: {map.ResourceCount}");
+            for (uint i = 0; i < Math.Min(map.ResourceCount, 100u); i++)
+            {
+                var context = manager.CreateResourceContext();
+                var values = new System.Collections.Generic.List<string>();
+                var name = "?";
+                foreach (var language in new[] { "en", "de", "ru" })
+                {
+                    context.QualifierValues["Language"] = language;
+                    try
+                    {
+                        var entry = map.GetValueByIndex(i, context);
+                        name = entry.Key;
+                        values.Add($"{language}={entry.Value?.ValueAsString}");
+                    }
+                    catch (Exception e)
+                    {
+                        values.Add($"{language}: {e.Message.Trim()}");
+                    }
+                }
+
+                text.AppendLine($"  [{i}] {name}: {string.Join(" | ", values)}");
+            }
+        }
+        catch (Exception e)
+        {
+            text.AppendLine($"  could not describe the PRI: {e}");
+        }
+
+        return text.ToString();
     }
 }

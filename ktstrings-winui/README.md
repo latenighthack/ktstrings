@@ -25,6 +25,13 @@ Locale choice and plural category are decided in generated code (same rules as K
 Integer arguments are printed as plain ASCII digits with no grouping (`-` for negatives) in every locale, as on
 every ktstrings platform.
 
+`KtstringsResolver()` uses `new ResourceManager()`, so it reads whatever `resources.pri` the app loads; every language
+looked up must be in a PRI that is loaded. A PRI built by hand with `makepri` must have the `<packaging>` section removed from
+`priconfig.xml`, otherwise languages other than the default are split into `*.language-<tag>.pri` files that
+`ResourceManager(fileName)` does not load. The same applies in principle to a packaged app distributed as a bundle with
+language resource packs: Windows installs only the packs for the user's languages, so `Preferences` naming another language
+would not find it (not tested here).
+
 A custom `.resw` file name is passed as `new KtstringsResolver(new ResourceManager(), "<name>")`.
 
 ## Tests and verification

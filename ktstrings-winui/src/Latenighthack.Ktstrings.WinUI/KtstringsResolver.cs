@@ -46,7 +46,8 @@ public sealed class MrtResourceLookup : IResourceLookup
     public MrtResourceLookup(ResourceManager manager, string subtree = ResourceNames.DefaultSubtree)
     {
         this.manager = manager ?? throw new ArgumentNullException(nameof(manager));
-        map = manager.MainResourceMap.GetSubtree(subtree);
+        // Not GetSubtree: it throws "ResourceMap Not Found" for an app without this subtree; here every key is then missing.
+        map = manager.MainResourceMap.TryGetSubtree(subtree);
     }
 
     public string? Lookup(string resourceName, string locale)
