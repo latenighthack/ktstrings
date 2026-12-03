@@ -133,7 +133,35 @@ class AppleEmitter : CatalogEmitter {
                     "@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)\npackage $pkg\n\nimport com.latenighthack.ktstrings.*\nimport com.latenighthack.ktstrings.nativeinterop.$namespace.*\n\n",
                 )
             kotlin.append(
-                "class AppleMessagesResolver(private val bundlePath: String? = null) {\n    fun resolve(text: UiText, requestedLocale: String): String {\n        if (text is LiteralText) return text.text\n        require(text is LocalMessage && text.namespace == \"$namespace\") { \"Message belongs to a different catalog\" }\n        val locale = selectLocale(text.id, requestedLocale)\n        val result = when (text.id) {\n",
+                """
+                class AppleMessagesResolver(private val bundlePath: String? = null) {
+                    fun resolve(text: UiText, requestedLocale: String): String {
+                        if (text is LiteralText) return text.text
+                        val message = catalogMessage(text)
+                        val locale = LocaleSelection.select(requestedLocale, availableLocales(message.id), "${catalog.source.sourceLocale}")
+                        return format(message, locale)
+                    }
+
+                    /**
+                     * Chooses the locale per message: the first of [preferences] (in order) that has a translation of it,
+                     * else the source locale. Pass `NSLocale.preferredLanguages` (Swift: `Locale.preferredLanguages`).
+                     */
+                    fun resolve(text: UiText, preferences: List<String>): String {
+                        if (text is LiteralText) return text.text
+                        val message = catalogMessage(text)
+                        val locale = LocaleSelection.select(preferences, availableLocales(message.id), "${catalog.source.sourceLocale}")
+                        return format(message, locale)
+                    }
+
+                    private fun catalogMessage(text: UiText): LocalMessage {
+                        require(text is LocalMessage && text.namespace == "$namespace") { "Message belongs to a different catalog" }
+                        return text
+                    }
+
+                    private fun format(text: LocalMessage, locale: String): String {
+                        val result = when (text.id) {
+
+                """.trimIndent(),
             )
             catalog.source.messages.forEach { (id, message) ->
                 kotlin.append("            \"$id\" -> ktstrings_${namespace}_${id.replace('.', '_')}(bundlePath, locale")
@@ -147,15 +175,15 @@ class AppleEmitter : CatalogEmitter {
             }
 
             kotlin.append(
-                "            else -> error(\"Unknown catalog message\")\n        }\n        return result ?: error(\"ktstrings resources missing or framework identity mismatched: ${options.frameworkName}, locale=\$locale; embed the packaged XCFramework\")\n    }\n\n    private fun selectLocale(id: String, requested: String): String {\n        val available = when (id) {\n",
+                "            else -> error(\"Unknown catalog message\")\n        }\n        return result ?: error(\"ktstrings resources missing or framework identity mismatched: ${options.frameworkName}, locale=\$locale; embed the packaged XCFramework\")\n    }\n\n    private fun availableLocales(id: String): List<String> =\n        when (id) {\n",
             )
             catalog.source.messages.keys.forEach { id ->
                 val available = locales.filterValues { id in it }.keys
-                kotlin.append("            \"$id\" -> setOf(${available.joinToString(", ") { "\"$it\"" }})\n")
+                kotlin.append("            \"$id\" -> listOf(${available.joinToString(", ") { "\"$it\"" }})\n")
             }
 
             kotlin.append(
-                "            else -> emptySet()\n        }\n        return LocaleSelection.select(requested, available.toList(), \"${catalog.source.sourceLocale}\")\n    }\n}\n",
+                "            else -> emptyList()\n        }\n}\n",
             )
             write(root.resolve("kotlin/${pkg.replace('.', '/')}/AppleMessages.kt"), kotlin.toString())
         }

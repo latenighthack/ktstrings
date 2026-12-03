@@ -33,6 +33,31 @@ if xcframework.suffix == ".zip":
     assert len(candidates) == 1, "Distribution ZIP must contain exactly one XCFramework"
     xcframework = candidates[0]
 
+repository = pathlib.Path(__file__).resolve().parents[1]
+
+def swift_literal(value):
+    escapes = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+    return '"' + "".join(escapes.get(character, character) for character in value) + '"'
+
+def preference_checks():
+    """Swift assertions for the several-preference shared cases, through resolve(text:preferences:)."""
+    factories = {"welcome": lambda a: f"Messages.shared.welcome(name: {swift_literal(a[0])})"}
+    cases = json.loads((repository / "integration/shared/cases.json").read_text())["cases"]
+    selected = [case for case in cases if "apple" in case["platforms"] and len(case["preferences"]) > 1]
+    required = {"welcome-second-preference", "welcome-translated-in-second-preference-only", "welcome-translated-in-neither-preference"}
+    assert required <= {case["id"] for case in selected}, "Several-preference shared cases no longer list apple"
+    lines = []
+    for case in selected:
+        message = factories[case["message"]](case["arguments"])
+        preferences = ", ".join(swift_literal(preference) for preference in case["preferences"])
+        expected = swift_literal(case.get("overrides", {}).get("apple", case["expected"]))
+        lines.append(f'precondition(resolver.resolve(text: {message}, preferences: [{preferences}]) == {expected}, {swift_literal(case["id"])})')
+    lines.append('precondition(resolver.resolve(text: Messages.shared.welcome(name: "Ada"), preferences: []) == "Welcome, Ada")')
+    lines.append('precondition(resolver.resolve(text: LiteralText(text: "historical literal"), preferences: ["fr"]) == "historical literal")')
+    lines.append('_ = resolver.resolve(text: Messages.shared.welcome(name: "Ada"), preferences: Locale.preferredLanguages)')
+    lines.append(f'print("KTSTRINGS_PREFERENCES_PASS {len(selected)}")')
+    return "\n".join(lines)
+
 def run(*command, **kwargs):
     return subprocess.run([str(part) for part in command], check=True, **kwargs)
 
@@ -99,6 +124,7 @@ import Shared
         let french = hosting.sizeThatFits(in: CGSize(width: 1000, height: 1000))
         precondition(english.width > 0 && french.width > english.width, "SwiftUI did not react to its locale environment")
         precondition(heading.message === greeting, "Locale change replaced the reference")
+__PREFERENCE_CHECKS__
         print("KTSTRINGS_UIKIT_SWIFTUI_IOS_PASS")
         print("KTSTRINGS_APPLE_SIMULATOR_PASS")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }
@@ -106,8 +132,8 @@ import Shared
     }
 }
 '''
-(output / "App.swift").write_text(swift)
-ui_sample = pathlib.Path(__file__).resolve().parents[1] / "integration/apple/LocalizedHeading.swift"
+(output / "App.swift").write_text(swift.replace("__PREFERENCE_CHECKS__", preference_checks()))
+ui_sample = repository / "integration/apple/LocalizedHeading.swift"
 shutil.copy2(ui_sample, output / "LocalizedHeading.swift")
 (output / "project.yml").write_text(f'''name: KtstringsAppleProof
 options:
@@ -151,7 +177,7 @@ run("codesign", "--force", "--sign", "-", app)
 run("codesign", "--verify", "--deep", "--strict", app)
 run("xcrun", "simctl", "bootstatus", args.simulator, "-b")
 run("xcrun", "simctl", "install", args.simulator, app)
-catalog = pathlib.Path(__file__).resolve().parents[1] / "integration/apple/localization"
+catalog = repository / "integration/apple/localization"
 with tempfile.TemporaryDirectory(prefix="runtime-without-catalog-", dir=output) as hidden:
     moved = pathlib.Path(hidden) / "localization"
     if catalog.is_dir():
@@ -164,6 +190,7 @@ with tempfile.TemporaryDirectory(prefix="runtime-without-catalog-", dir=output) 
 print(launch.stdout.decode())
 assert b"KTSTRINGS_APPLE_SIMULATOR_PASS" in launch.stdout, "Simulator did not prove native lookup"
 assert b"KTSTRINGS_UIKIT_SWIFTUI_IOS_PASS" in launch.stdout, "UIKit/SwiftUI did not prove locale updates"
+assert b"KTSTRINGS_PREFERENCES_PASS" in launch.stdout, "Simulator did not run the preference-list shared cases"
 archive = output / "Proof.xcarchive"
 run("xcodebuild", "-project", project, "-scheme", "Proof", "-configuration", "Release", "-destination", "generic/platform=iOS", "-archivePath", archive, "archive", stdout=(output / "archive-build.log").open("w"), stderr=subprocess.STDOUT)
 archived_app = archive / "Products/Applications/Proof.app"
@@ -197,14 +224,16 @@ hosting.layoutSubtreeIfNeeded()
 let french = hosting.fittingSize
 precondition(english.width > 0 && french.width > english.width, "SwiftUI did not react to its locale environment")
 precondition(heading.message === greeting, "Locale change replaced the reference")
+__PREFERENCE_CHECKS__
 print("KTSTRINGS_APPKIT_SWIFTUI_MACOS_PASS")
 print("KTSTRINGS_MACOS_PASS")
-''')
+'''.replace("__PREFERENCE_CHECKS__", preference_checks()))
 native = output / "MacProof"
 run("xcrun", "swiftc", "-F", macos.parent, "-framework", "Shared", "-Xlinker", "-rpath", "-Xlinker", macos.parent, native_swift, output / "LocalizedHeading.swift", "-o", native)
 mac_launch = run(native, macos, stdout=subprocess.PIPE)
 print(mac_launch.stdout.decode())
 assert b"KTSTRINGS_APPKIT_SWIFTUI_MACOS_PASS" in mac_launch.stdout, "AppKit/SwiftUI did not prove locale updates"
+assert b"KTSTRINGS_PREFERENCES_PASS" in mac_launch.stdout, "macOS did not run the preference-list shared cases"
 negative = output / "Negative.swift"
 for call in ['Messages.shared.welcome(name: 42)', 'Messages.shared.welcome()']:
     negative.write_text('import Shared\nlet invalid = ' + call + '\n')
