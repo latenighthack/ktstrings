@@ -1,6 +1,8 @@
 package com.latenighthack.ktstrings.compiler
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.latenighthack.ktstrings.compiler.plural.KotlinPluralRenderer
+import com.latenighthack.ktstrings.compiler.plural.PluralRuleParser
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -113,11 +115,39 @@ class KotlinEmitter : CatalogEmitter {
                     "    fun select(id: String, requestedLocale: String): String = LocaleSelection.select(requestedLocale, locales(id), SOURCE_LOCALE)",
                 )
                 appendLine("}")
+                if ("qt" in options.platforms || "windows" in options.platforms) append(pluralRules(catalog))
             }
         val file = outputDirectory.resolve("kotlin/${pkg.replace('.', '/')}/Messages.kt")
         Files.createDirectories(file.parent)
         Files.writeString(file, code)
     }
+
+    private fun pluralRules(catalog: CompiledCatalog): String =
+        buildString {
+            // Locales with identical reduced rules share one function.
+            val groups = linkedMapOf<Any, MutableList<String>>()
+            val rules = catalog.locales.associateWith { PluralRuleParser.forLocale(it) }
+            for (locale in catalog.locales) groups.getOrPut(rules.getValue(locale).cases) { mutableListOf() }.add(locale)
+
+            fun functionName(locale: String) = "rules_" + locale.replace(Regex("[^A-Za-z0-9]"), "_")
+
+            appendLine("internal object CatalogPluralRules {")
+            appendLine("    fun category(locale: String, count: Int): PluralCategory {")
+            appendLine("        require(count >= 0) { \"Negative plural quantity\" }")
+            appendLine("        return when (locale) {")
+            for (locales in groups.values) {
+                appendLine("            ${locales.joinToString { quote(it) }} -> ${functionName(locales.first())}(count)")
+            }
+            appendLine("            else -> throw IllegalArgumentException(\"Unknown plural locale: \" + locale)")
+            appendLine("        }")
+            appendLine("    }")
+            for (locales in groups.values) {
+                append(
+                    KotlinPluralRenderer.renderFunction(functionName(locales.first()), rules.getValue(locales.first())),
+                )
+            }
+            appendLine("}")
+        }
 
     private fun type(type: ArgumentType): String = if (type == ArgumentType.STRING) "String" else "Int"
 
