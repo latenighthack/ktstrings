@@ -1,7 +1,5 @@
 package com.latenighthack.ktstrings.compiler.qt
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.latenighthack.ktstrings.LocaleSelection
 import com.latenighthack.ktstrings.compiler.Argument
 import com.latenighthack.ktstrings.compiler.ArgumentType
 import com.latenighthack.ktstrings.compiler.Body
@@ -9,6 +7,7 @@ import com.latenighthack.ktstrings.compiler.Catalog
 import com.latenighthack.ktstrings.compiler.CompiledCatalog
 import com.latenighthack.ktstrings.compiler.GenerationOptions
 import com.latenighthack.ktstrings.compiler.LocaleCatalog
+import com.latenighthack.ktstrings.compiler.LocaleMatchingTable
 import com.latenighthack.ktstrings.compiler.Message
 import com.latenighthack.ktstrings.compiler.Token
 import com.latenighthack.ktstrings.compiler.plural.PluralTable
@@ -149,97 +148,7 @@ object QtFixtures {
         QtEmitter(context = shop.source.namespace).emit(shop, GenerationOptions(), output.resolve("shopns"))
         QtEmitter().emit(pluralOnly, GenerationOptions(), output.resolve("plural"))
         PluralTable.build(PLURAL_LOCALES).writeJson(output.resolve("plural-table.json"))
-        Files.writeString(
-            output.resolve("selection-cases.json"),
-            ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(selectionCases()),
-        )
-    }
-
-    private val requests =
-        listOf(
-            "de",
-            "de-DE",
-            "de_DE",
-            "DE-de",
-            " de ",
-            "de-Latn-DE",
-            "en",
-            "en-GB",
-            "en_GB",
-            "en-gb",
-            "EN-GB-oed",
-            "en-GB-x-private",
-            "en-u-ca-gregory",
-            "x-private",
-            "zh",
-            "zh-Hant",
-            "zh-Hant-TW",
-            "zh-TW",
-            "pt-BR",
-            "pt",
-            "fr",
-            "fr-CA",
-            "",
-            "-",
-            "de--DE",
-            "a-b",
-            "de-x",
-            "sr-Latn-RS",
-            "ar-EG",
-            "he",
-            "iw",
-            "no-NO",
-        )
-    private val availableSets =
-        listOf(
-            listOf("en", "de"),
-            listOf("en", "en-GB", "de"),
-            listOf("En-gb", "en"),
-            listOf("en", "zh-Hant", "zh"),
-            listOf("en", "pt-BR"),
-            listOf("en", "fr-CA", "fr"),
-            listOf("en"),
-            emptyList(),
-        )
-    private val preferenceLists =
-        listOf(
-            emptyList(),
-            listOf("fr", "de-AT"),
-            listOf("en-GB", "de"),
-            listOf("fr", "es", "en"),
-            listOf("x-private", "de"),
-            listOf("", "de"),
-            listOf("zh-Hans-CN", "zh-Hant-TW"),
-            listOf("pt", "pt-BR"),
-            listOf("DE_de", "en"),
-            listOf("fr-CA", "fr", "en-GB"),
-        )
-
-    private const val NONE = "\u0000none"
-
-    /** Expectations computed by the Kotlin [LocaleSelection]; the C++ port must agree. */
-    fun selectionCases(): Map<String, Any> {
-        val single =
-            availableSets.flatMap { available ->
-                listOf("en", "xx").flatMap { source ->
-                    requests.map { requested ->
-                        mapOf(
-                            "requested" to requested,
-                            "available" to available,
-                            "source" to source,
-                            "expected" to LocaleSelection.select(requested, available, source),
-                        )
-                    }
-                }
-            }
-        val lists =
-            availableSets.flatMap { available ->
-                preferenceLists.map { preferences ->
-                    val winner = preferences.firstNotNullOfOrNull { p -> LocaleSelection.select(p, available, NONE).takeIf { it != NONE } }
-                    mapOf("preferences" to preferences, "available" to available, "source" to "en", "expected" to (winner ?: "en"))
-                }
-            }
-        return mapOf("single" to single, "lists" to lists)
+        Files.writeString(output.resolve("locale-matching.json"), LocaleMatchingTable.json())
     }
 }
 

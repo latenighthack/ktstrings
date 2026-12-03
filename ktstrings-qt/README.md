@@ -31,6 +31,9 @@ from the generated `.ts` files. Whether the `.ts` context takes part in the look
 namespace (the key prefix before the first `.`), then the empty context. Both context naming modes work without
 configuration.
 
+Locale preferences are matched by `ktstrings::LocaleSelection`, the same rule as Kotlin
+([Locale matching](../docs/catalogs.md#locale-matching)).
+
 Integer arguments are printed as plain ASCII digits with no grouping (`-` for negatives) in every locale, as on
 every ktstrings platform.
 

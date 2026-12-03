@@ -21,7 +21,7 @@ is testable on macOS/Linux and reusable without the Windows App SDK. Version `0.
    `Strings.Preferences = new[] { "de-DE", "en-US" }` (default: `CultureInfo.CurrentUICulture.Name`).
 5. For Kotlin-resolved `DesktopText.Resource(key, locale, arguments)`, call `resolver.Resolve(key, locale, arguments)`.
 
-Locale choice and plural category are decided in generated code (same rules as Kotlin); MRT only looks up the exact locale.
+Locale choice and plural category are decided in generated code (same rules as Kotlin, see [Locale matching](../docs/catalogs.md#locale-matching)); MRT only looks up the exact locale.
 Integer arguments are printed as plain ASCII digits with no grouping (`-` for negatives) in every locale, as on
 every ktstrings platform.
 

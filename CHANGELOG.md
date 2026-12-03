@@ -17,7 +17,8 @@ Check these before upgrading an existing app.
 - Android: the generated `AndroidTextResolver.resolve` default parameter is now separate overloads. Recompile code that uses it; a bare `resolver::resolve` reference may be ambiguous.
 - React: `resolveText` and `useKtstrings` accept an ordered preference list as well as one locale, and select the language per message.
 - Apple: `AppleMessagesResolver` gains `resolve(text, preferences)`, which selects the language per message from an ordered list such as `Locale.preferredLanguages`.
-- Language tags: (see T17)
+- **Language tags:** every platform now matches preferences with one rule ([Locale matching](docs/catalogs.md#locale-matching)). The deprecated codes `iw`, `in`, `ji`, `jw` and `mo` match `he`, `id`, `yi`, `jv` and `ro`, and a malformed tag (such as `fr-`, `fr--CA` or `fr-!!`) now matches nothing instead of being truncated to a language.
+- Android: Hebrew, Indonesian and Yiddish resources are now packaged as `iw`, `in` and `ji`, the codes Android looks up; under the current codes they could resolve to the source language.
 
 ### Added
 

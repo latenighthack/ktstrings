@@ -15,7 +15,7 @@ class AndroidEmitter : CatalogEmitter {
         val source = catalog.source
         writeResources(catalog, source.sourceLocale, root.resolve("resources/values"))
 
-        for (locale in catalog.locales) writeResources(catalog, locale, root.resolve("resources/values-b+${locale.replace('-', '+')}"))
+        for (locale in catalog.locales) writeResources(catalog, locale, root.resolve("resources/${resourceFolder(locale)}"))
         val pkg = options.kotlinPackage ?: return
         val androidPackage = options.androidPackage ?: return
         val code =
@@ -106,6 +106,15 @@ fun UiText.resolveText(requestedLocale: String? = null): String {
 }
             """.trimIndent() + "\n",
         )
+    }
+
+    // Android's resource lookup uses the old ISO 639 codes for Hebrew, Indonesian and Yiddish: resources compiled as
+    // he, id or yi are not found, in particular once any library adds resources under the old code.
+    private fun resourceFolder(locale: String): String {
+        val language = locale.substringBefore('-')
+        val legacy = mapOf("he" to "iw", "id" to "in", "yi" to "ji")[language] ?: language
+
+        return "values-b+" + (legacy + locale.substring(language.length)).replace('-', '+')
     }
 
     private fun writeResources(

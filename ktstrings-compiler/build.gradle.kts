@@ -15,7 +15,21 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
 }
 
-tasks.test { useJUnitPlatform() }
+val localeMatchingTable = rootProject.layout.projectDirectory.file("integration/shared/locale-matching.json")
+
+tasks.test {
+    useJUnitPlatform()
+    inputs.file(localeMatchingTable)
+}
+
+// The locale-matching conformance table that the Kotlin, C++, C# and JavaScript tests share.
+tasks.register<JavaExec>("generateLocaleMatchingTable") {
+    group = "verification"
+    description = "Rewrites integration/shared/locale-matching.json from the Kotlin LocaleSelection."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.latenighthack.ktstrings.compiler.LocaleMatchingTableKt")
+    args(localeMatchingTable.asFile.path)
+}
 
 // Ship the Qt C++ resolver sources (ktstrings-qt/) inside the compiler jar; QtEmitter copies them next to its output.
 tasks.processResources {

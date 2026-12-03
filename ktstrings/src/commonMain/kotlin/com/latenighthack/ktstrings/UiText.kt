@@ -139,27 +139,21 @@ object DecoderValidation {
     }
 }
 
-/** Availability selection is whole-message; platform engines use this selected language. */
+/**
+ * Availability selection is whole-message; platform engines use this selected language.
+ *
+ * This is a pure string algorithm ("Locale matching" in docs/catalogs.md) that the C++, C# and JavaScript resolvers
+ * repeat exactly, so no platform locale API may be used here. A preference is trimmed of ASCII whitespace, `_` becomes
+ * `-`, a malformed tag matches nothing, everything from the first single-character subtag is dropped, and the rest is
+ * compared case-insensitively with deprecated language codes rewritten, removing trailing subtags until it matches.
+ * The result is always the catalog's own tag.
+ */
 object LocaleSelection {
     fun select(
         requestedLocale: String,
         availableLocales: List<String>,
         sourceLocale: String,
-    ): String {
-        val available = availableLocales.associateBy { it.lowercase() }
-        var candidate = requestedLocale.replace('_', '-').trim()
-        // Extension/private-use tags do not identify a separate catalog language.
-        val parts = candidate.split('-')
-        val extension = parts.indexOfFirst { it.length == 1 }
-        if (extension >= 0) candidate = parts.take(extension).joinToString("-")
-
-        while (candidate.isNotEmpty()) {
-            available[candidate.lowercase()]?.let { return it }
-            candidate = candidate.substringBeforeLast('-', "")
-        }
-
-        return sourceLocale
-    }
+    ): String = match(requestedLocale, index(availableLocales)) ?: sourceLocale
 
     /**
      * Picks the first preference (in order) that matches an available locale after truncation;
@@ -170,13 +164,57 @@ object LocaleSelection {
         availableLocales: List<String>,
         sourceLocale: String,
     ): String {
-        for (preference in preferences) {
-            val selected = select(preference, availableLocales, NO_MATCH)
-            if (selected != NO_MATCH) return selected
-        }
+        val available = index(availableLocales)
 
-        return sourceLocale
+        return preferences.firstNotNullOfOrNull { match(it, available) } ?: sourceLocale
     }
 
-    private const val NO_MATCH = "\u0000no-match"
+    private val deprecatedLanguages = mapOf("iw" to "he", "in" to "id", "ji" to "yi", "jw" to "jv", "mo" to "ro")
+
+    /** Catalog tags by comparison key. If two spellings share a key, the current language code wins. */
+    private fun index(availableLocales: List<String>): Map<String, String> {
+        val result = HashMap<String, String>()
+        for (locale in availableLocales) {
+            val lower = locale.lowercase()
+            val key = modernize(lower)
+            if (lower == key || result[key]?.lowercase() != key) result[key] = locale
+        }
+
+        return result
+    }
+
+    private fun modernize(lowercaseTag: String): String {
+        val language = lowercaseTag.substringBefore('-')
+        val current = deprecatedLanguages[language] ?: return lowercaseTag
+
+        return current + lowercaseTag.substring(language.length)
+    }
+
+    private fun match(
+        preference: String,
+        available: Map<String, String>,
+    ): String? {
+        var candidate = normalize(preference) ?: return null
+        while (candidate.isNotEmpty()) {
+            available[candidate]?.let { return it }
+            candidate = candidate.substringBeforeLast('-', "")
+        }
+
+        return null
+    }
+
+    /** The comparison key of a preference, or null when it is malformed. */
+    private fun normalize(preference: String): String? {
+        val parts = preference.trim { it == ' ' || it in '\t'..'\r' }.replace('_', '-').split('-')
+        val language = parts.first()
+        if (language.length !in 2..8 || language.length == 4 || !language.all(::isAsciiLetter)) return null
+        if (!parts.all { part -> part.length in 1..8 && part.all { isAsciiLetter(it) || it in '0'..'9' } }) return null
+        // Extension/private-use tags do not identify a separate catalog language.
+        val extension = parts.indexOfFirst { it.length == 1 }
+        val kept = if (extension < 0) parts else parts.subList(0, extension)
+
+        return modernize(kept.joinToString("-").lowercase())
+    }
+
+    private fun isAsciiLetter(character: Char): Boolean = character in 'a'..'z' || character in 'A'..'Z'
 }

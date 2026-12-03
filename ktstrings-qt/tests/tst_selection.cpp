@@ -14,41 +14,32 @@ static QStringList strings(const QJsonArray& array) {
     return out;
 }
 
-/// The expectations in selection-cases.json are produced by the Kotlin LocaleSelection (see QtFixtures.kt).
+/// locale-matching.json is the conformance table produced by the Kotlin LocaleSelection (LocaleMatchingTable.kt).
 class TstSelection : public QObject {
     Q_OBJECT
-    QJsonObject cases;
+    QJsonArray cases;
 
 private slots:
     void initTestCase() {
-        QFile file(QStringLiteral(KTSTRINGS_FIXTURES "/selection-cases.json"));
+        QFile file(QStringLiteral(KTSTRINGS_FIXTURES "/locale-matching.json"));
         QVERIFY(file.open(QIODevice::ReadOnly));
-        cases = QJsonDocument::fromJson(file.readAll()).object();
-        QVERIFY(cases["single"].toArray().size() > 50);
-        QVERIFY(cases["lists"].toArray().size() > 20);
+        cases = QJsonDocument::fromJson(file.readAll()).object()["cases"].toArray();
+        QVERIFY(cases.size() > 500);
     }
 
-    void singleMatchesKotlin() {
-        for (const QJsonValue& v : cases["single"].toArray()) {
+    void matchesKotlinTable() {
+        for (const QJsonValue& v : cases) {
             const QJsonObject c = v.toObject();
-            const QString actual =
-                LS::select(c["requested"].toString(), strings(c["available"].toArray()), c["source"].toString());
-            QVERIFY2(actual == c["expected"].toString(),
-                     qPrintable(QStringLiteral("requested '%1' available %2: expected '%3' got '%4'")
-                                    .arg(c["requested"].toString(), strings(c["available"].toArray()).join(','),
-                                         c["expected"].toString(), actual)));
-        }
-    }
-
-    void listsMatchKotlinRule() {
-        for (const QJsonValue& v : cases["lists"].toArray()) {
-            const QJsonObject c = v.toObject();
-            const QString actual =
-                LS::selectFirst(strings(c["preferences"].toArray()), strings(c["available"].toArray()), c["source"].toString());
-            QVERIFY2(actual == c["expected"].toString(),
-                     qPrintable(QStringLiteral("preferences %1 available %2: expected '%3' got '%4'")
-                                    .arg(strings(c["preferences"].toArray()).join(','),
-                                         strings(c["available"].toArray()).join(','), c["expected"].toString(), actual)));
+            const QStringList preferences = strings(c["preferences"].toArray());
+            const QStringList available = strings(c["available"].toArray());
+            const QString source = c["source"].toString();
+            const QString expected = c["expected"].toString();
+            const QString message = QStringLiteral("preferences '%1' available %2: expected '%3'")
+                                        .arg(preferences.join(','), available.join(','), expected);
+            QVERIFY2(LS::selectFirst(preferences, available, source) == expected, qPrintable(message));
+            if (preferences.size() == 1) {
+                QVERIFY2(LS::select(preferences.first(), available, source) == expected, qPrintable(message));
+            }
         }
     }
 

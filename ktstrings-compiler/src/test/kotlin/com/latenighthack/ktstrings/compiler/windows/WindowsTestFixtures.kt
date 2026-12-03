@@ -8,6 +8,7 @@ import com.latenighthack.ktstrings.compiler.Catalog
 import com.latenighthack.ktstrings.compiler.CompiledCatalog
 import com.latenighthack.ktstrings.compiler.GenerationOptions
 import com.latenighthack.ktstrings.compiler.LocaleCatalog
+import com.latenighthack.ktstrings.compiler.LocaleMatchingTable
 import com.latenighthack.ktstrings.compiler.Message
 import com.latenighthack.ktstrings.compiler.Token
 import com.latenighthack.ktstrings.compiler.plural.PluralTable
@@ -19,6 +20,7 @@ import java.nio.file.Path
  *
  * Output directory layout:
  * - `plural-table.json`: the ICU4J [PluralTable] (the same one the Kotlin rules are tested against) for [PLURAL_LOCALES].
+ * - `locale-matching.json`: the [LocaleMatchingTable].
  * - `resource-names.json`: `[{"key": ..., "name": WindowsNames.resourceName(key)}]`.
  * - `shop/windows/...`: the emitter output (.resw, manifest, generated C#) for a small catalog with arguments, plurals and translations.
  * - `plurals/windows/...`: output for a catalog that ships every locale in [PLURAL_LOCALES] (generated C# plural rules).
@@ -133,6 +135,7 @@ object WindowsTestFixtures {
     fun write(directory: Path) {
         Files.createDirectories(directory)
         PluralTable.build(PLURAL_LOCALES).writeJson(directory.resolve("plural-table.json"))
+        Files.writeString(directory.resolve("locale-matching.json"), LocaleMatchingTable.json())
         val mapper = ObjectMapper()
         Files.writeString(
             directory.resolve("resource-names.json"),

@@ -55,13 +55,16 @@ def shared_case_checks():
     required = {"welcome-second-preference", "welcome-translated-in-second-preference-only", "welcome-translated-in-neither-preference",
                 "items-en-1234-ungrouped", "items-en-1234567-ungrouped", "items-en-2147483647-ungrouped",
                 "items-ja-1234567-plain-digits", "items-ar-1234567-plain-digits"}
-    assert required <= {case["id"] for case in selected}, "Required shared cases no longer list apple"
+    matching = {"welcome-iw-finds-he", "welcome-malformed-preference-uses-source", "welcome-malformed-preference-is-skipped", "welcome-extension-tag"}
+    assert required | matching <= {case["id"] for case in selected}, "Required shared cases no longer list apple"
     lines = []
     for case in selected:
         message = factories[case["message"]](case["arguments"])
         preferences = ", ".join(swift_literal(preference) for preference in case["preferences"])
         expected = swift_literal(case.get("overrides", {}).get("apple", case["expected"]))
         lines.append(f'precondition(resolver.resolve(text: {message}, preferences: [{preferences}]) == {expected}, {swift_literal(case["id"])})')
+        if len(case["preferences"]) == 1:
+            lines.append(f'precondition(resolver.resolve(text: {message}, requestedLocale: {preferences}) == {expected}, {swift_literal(case["id"])})')
     lines.append('precondition(resolver.resolve(text: Messages.shared.welcome(name: "Ada"), preferences: []) == "Welcome, Ada")')
     lines.append('precondition(resolver.resolve(text: LiteralText(text: "historical literal"), preferences: ["fr"]) == "historical literal")')
     lines.append('_ = resolver.resolve(text: Messages.shared.welcome(name: "Ada"), preferences: Locale.preferredLanguages)')
@@ -86,9 +89,9 @@ for framework in frameworks:
         info = plistlib.load(stream)
     assert info["CFBundleIdentifier"] == "com.example.Shared"
     assert info["CFBundleDevelopmentRegion"] == "en"
-    assert set(info["CFBundleLocalizations"]) == {"en", "fr", "ar", "ru", "ja", "en-GB"}
+    assert set(info["CFBundleLocalizations"]) == {"en", "fr", "ar", "ru", "ja", "en-GB", "he"}
     contents = {str(file.relative_to(resources)): hashlib.sha256(file.read_bytes()).hexdigest() for file in resources.glob("*.lproj/*")}
-    assert len(contents) == 12, f"Missing resources in {framework}"
+    assert len(contents) == 14, f"Missing resources in {framework}"
     if expected is None:
         expected = contents
     assert contents == expected, "Device, simulator and macOS translation contents differ"

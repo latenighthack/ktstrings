@@ -55,7 +55,7 @@ when (text) {
 }
 ```
 
-`key` is `<namespace>.<id>` plus `_<category>` for plural messages and `locale` is the BCP 47 locale `LocaleSelection` chose over the user's preferences and the message's shipped locales (whole-message fallback). `Messages.toDesktopText(serverText, preferences, genericFallback)` decodes server messages first. The host must look up `key` in exactly `locale`. Integer arguments print as on [every platform](platform-support.md):
+`key` is `<namespace>.<id>` plus `_<category>` for plural messages and `locale` is the BCP 47 locale `LocaleSelection` chose over the user's preferences and the message's shipped locales (whole-message fallback, by [Locale matching](catalogs.md#locale-matching)). `Messages.toDesktopText(serverText, preferences, genericFallback)` decodes server messages first. The host must look up `key` in exactly `locale`. Integer arguments print as on [every platform](platform-support.md):
 
 - Qt: `ktstrings::QtResolver(qmDirectory).resolve(key, locale, QVariantList{...})` (`int` arguments become `QVariant(int)`).
 - WinUI: `new KtstringsResolver().Resolve(key, locale, new object[] { ... })` from `Latenighthack.Ktstrings.WinUI`; `Latenighthack.Ktstrings.Core.LookupResolver` takes any `IResourceLookup` where MRT Core is not available.

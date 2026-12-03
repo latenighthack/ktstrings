@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
 using Xunit;
 
 namespace Latenighthack.Ktstrings.Tests;
@@ -78,6 +81,34 @@ public class LocaleSelectionTests
         Assert.Equal("en", LocaleSelection.Select("ar-EG", new[] { "en" }, "en"));
         Assert.Equal("zh-Hant", LocaleSelection.Select("zh-Hant-TW-u-nu-latn", new[] { "en", "zh-Hant" }, "en"));
     }
+
+#if HAS_FIXTURES
+    /// <summary>The conformance table produced by the Kotlin LocaleSelection (LocaleMatchingTable.kt).</summary>
+    [Fact]
+    public void MatchesKotlinConformanceTable()
+    {
+        using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(Fixtures.Directory, "locale-matching.json")));
+        var count = 0;
+        foreach (var c in table.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            string[] Strings(string name) => c.GetProperty(name).EnumerateArray().Select(e => e.GetString()!).ToArray();
+            var preferences = Strings("preferences");
+            var available = Strings("available");
+            var source = c.GetProperty("source").GetString()!;
+            var expected = c.GetProperty("expected").GetString()!;
+            var actual = LocaleSelection.Select(preferences, available, source);
+            Assert.True(actual == expected, $"{c}: got '{actual}'");
+            if (preferences.Length == 1)
+            {
+                Assert.Equal(expected, LocaleSelection.Select(preferences[0], available, source));
+            }
+
+            count++;
+        }
+
+        Assert.True(count > 500);
+    }
+#endif
 
     [Fact]
     public void SingleLocaleResultsMatchKotlinExpectations()

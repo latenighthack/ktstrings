@@ -48,6 +48,18 @@ literal(''); heading; Component;
   const fixture = await readFile(new URL('./runtime-fixture.mjs',import.meta.url),'utf8');
   await writeFile(join(temporary,'runtime.mjs'),fixture.replaceAll('__PACKAGE__',packageName));
   run('node',['runtime.mjs']);
+  // The generated matcher against the conformance table that the Kotlin, C++ and C# tests use.
+  const installed = await readFile(join(temporary,'node_modules',packageName,'index.js'),'utf8');
+  const matcher = installed.split('// locale-matching:start')[1]?.split('// locale-matching:end')[0];
+  if (!matcher) throw new Error('Generated package has no locale matching block');
+  const selectFrom = new Function(`${matcher}\nreturn selectFrom;`)();
+  const table = JSON.parse(await readFile(new URL('../shared/locale-matching.json',import.meta.url),'utf8')).cases;
+  if (table.length < 500) throw new Error('Locale matching table is incomplete');
+  for (const c of table) {
+    const actual = selectFrom(c.preferences,c.available,c.source);
+    if (actual !== c.expected) throw new Error(`Locale matching differs for ${JSON.stringify(c)}: got ${actual}`);
+  }
+  console.log(`React matched ${table.length} rows of integration/shared/locale-matching.json`);
   const sharedCases = fileURLToPath(new URL('../shared/cases.json',import.meta.url));
   const sharedFixture = await readFile(new URL('./shared-cases-fixture.mjs',import.meta.url),'utf8');
   await writeFile(join(temporary,'shared-cases.mjs'),sharedFixture.replaceAll('__PACKAGE__',packageName));

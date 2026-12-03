@@ -146,25 +146,40 @@ export function registerKtstrings(instance) {
   else { const listener = () => { instance.off('initialized',listener); apply(); }; instance.on('initialized',listener); }
   return instance;
 }
-// Mirrors Kotlin's LocaleSelection.select(preferences, availableLocales, sourceLocale).
-function matchLocale(available, requested) {
-  let candidate = requested.replaceAll('_','-').trim();
-  const parts = candidate.split('-');
-  const extension = parts.findIndex(part => part.length === 1);
-  if (extension >= 0) candidate = parts.slice(0,extension).join('-');
-  while (candidate) {
-    const match = available.find(value => value.toLowerCase() === candidate.toLowerCase());
-    if (match) return match;
-    const separator = candidate.lastIndexOf('-');
-    candidate = separator < 0 ? '' : candidate.slice(0,separator);
-  }
+// locale-matching:start
+// The same pure string rule as Kotlin's LocaleSelection ("Locale matching" in the ktstrings docs); no Intl APIs.
+const deprecatedLanguages = new Map([['iw','he'],['in','id'],['ji','yi'],['jw','jv'],['mo','ro']]);
+function modernize(tag) {
+  const language = tag.split('-',1)[0];
+  const current = deprecatedLanguages.get(language);
+  return current ? current + tag.slice(language.length) : tag;
 }
-function selectLocale(id, preferences) {
-  for (const preference of preferences) {
-    const match = matchLocale(metadata.availability[id], preference);
-    if (match) return match;
+function normalizePreference(preference) {
+  const tag = preference.replace(/^[\t-\r ]+|[\t-\r ]+${'$'}/g,'').replaceAll('_','-');
+  if (!/^(?:[a-z]{2,3}|[a-z]{5,8})(?:-[a-z0-9]{1,8})*${'$'}/i.test(tag)) return '';
+  const parts = tag.split('-');
+  const extension = parts.findIndex(part => part.length === 1);
+  return modernize((extension < 0 ? parts : parts.slice(0,extension)).join('-').toLowerCase());
+}
+function selectFrom(preferences, available, sourceLocale) {
+  const byKey = new Map();
+  for (const locale of available) {
+    const lower = locale.toLowerCase();
+    const key = modernize(lower);
+    if (lower === key || byKey.get(key)?.toLowerCase() !== key) byKey.set(key,locale);
   }
-  return metadata.sourceLocale;
+  for (const preference of preferences) {
+    let candidate = normalizePreference(preference);
+    while (candidate) {
+      if (byKey.has(candidate)) return byKey.get(candidate);
+      candidate = candidate.slice(0,Math.max(candidate.lastIndexOf('-'),0));
+    }
+  }
+  return sourceLocale;
+}
+// locale-matching:end
+function selectLocale(id, preferences) {
+  return selectFrom(preferences, metadata.availability[id], metadata.sourceLocale);
 }
 export function resolveText(instance, value, requestedLocale) {
   if (value.kind === 'literal') return value.text;

@@ -70,9 +70,10 @@ class ReactEmitterTest {
         // A string or a preference list, matched per message against that message's locales.
         val index = Files.readString(output.resolve("react/index.js"))
         assertContains(index, "selectLocale(value.id,Array.isArray(requested) ? requested : [requested])")
-        assertContains(index, "for (const preference of preferences)")
-        assertContains(index, "matchLocale(metadata.availability[id], preference)")
-        assertContains(index, "parts.findIndex(part => part.length === 1)")
+        // The matching block is run against integration/shared/locale-matching.json by integration/react/verify.mjs.
+        assertContains(index, "// locale-matching:start")
+        assertContains(index, "selectFrom(preferences, metadata.availability[id], metadata.sourceLocale)")
+        assertContains(index, "// locale-matching:end")
         assertContains(index, "requestedLocale || instance.language || metadata.sourceLocale")
         assertContains(index, "fallbackLng:false")
         val signature = "requestedLocale?: string | readonly string[]"

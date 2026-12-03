@@ -1,6 +1,6 @@
 # Latenighthack.Ktstrings.Core
 
-Platform-neutral part of the ktstrings .NET runtime (`net8.0`): `LocaleSelection`, `ResourceNames`,
+Platform-neutral part of the ktstrings .NET runtime (`net8.0`): `LocaleSelection` (the ktstrings "Locale matching" rule), `ResourceNames`,
 `KtstringsFormatter`, `MissingResource` and `IKtstringsResolver` / `IResourceLookup`. Most apps reference
 `Latenighthack.Ktstrings.WinUI`, which depends on this package.
 

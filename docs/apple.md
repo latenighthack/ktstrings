@@ -16,7 +16,7 @@ let resolver = AppleMessagesResolver(bundlePath: nil)
 let text = resolver.resolve(text: heading, requestedLocale: "fr-CA")
 ```
 
-The resolver selects a complete message using exact locale, progressively less-specific locale, then the catalog source locale.
+The resolver selects a complete message by the [Locale matching](catalogs.md#locale-matching) rule that every platform shares: exact locale, progressively less-specific locale, then the catalog source locale.
 
 To honor the user's ordered language list, pass it instead of one locale. Swift uses `Locale.preferredLanguages`; Kotlin uses `NSLocale.preferredLanguages` (cast to `List<String>`):
 

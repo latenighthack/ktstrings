@@ -23,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
 
 /**
  * The several-preference cases of integration/shared/cases.json, given to Android as a Configuration LocaleList and
@@ -50,6 +51,35 @@ class LocaleListLocalizationTest {
 
     @Test
     fun welcomeTranslatedInNeitherPreference() = assertEquals("Welcome, Ada", welcome("ja", "de"))
+
+    /** integration/shared/cases.json welcome-iw-finds-he. The OS hands iw over as he, so ktstrings also gets it directly. */
+    @Test
+    fun welcomeIwFindsHe() {
+        assertEquals("שלום, Ada", welcome("iw"))
+        assertEquals("שלום, Ada", AndroidTextResolver(localized("en")).resolve(Messages.welcome("Ada"), listOf("iw")))
+    }
+
+    /**
+     * welcome-malformed-preference-*. A Configuration cannot carry these: Locale.forLanguageTag drops the bad subtag
+     * before ktstrings sees it, so they go through resolve(value, preferences).
+     */
+    @Test
+    fun welcomeMalformedPreference() {
+        assertEquals("fr", Locale.forLanguageTag("fr-!!").toLanguageTag())
+        val resolver = AndroidTextResolver(localized("en"))
+        assertEquals("Welcome, Ada", resolver.resolve(Messages.welcome("Ada"), listOf("fr-!!")))
+        assertEquals("Bienvenue, Ada", resolver.resolve(Messages.welcome("Ada"), listOf("fr-!!", "fr")))
+    }
+
+    /** welcome-extension-tag. This catalog also translates fr-CA, so that is the tag left after dropping the extension. */
+    @Test
+    fun welcomeExtensionTag() {
+        assertEquals("Bienvenue au Canada, Ada", welcome("fr-CA-u-nu-arab"))
+        assertEquals(
+            "Bienvenue au Canada, Ada",
+            AndroidTextResolver(localized("en")).resolve(Messages.welcome("Ada"), listOf("fr-CA-u-nu-arab")),
+        )
+    }
 
     @Test
     fun selectionIsPerMessage() {
