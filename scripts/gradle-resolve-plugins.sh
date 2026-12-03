@@ -3,7 +3,7 @@
 #
 # On some hosted runners a plugin repository request fails now and then, and Gradle reports that only as
 # "Plugin ... was not found". This script runs `gradlew help` for each project directory given (default: the root
-# build) up to four times. After a failed attempt it prints the repository errors from Gradle's info log and the HTTP
+# build) up to four times, waiting 1, 2 and 3 minutes between attempts. After a failed attempt it prints the repository errors from Gradle's info log and the HTTP
 # status each plugin repository returns for the vanniktech plugin's POM, then retries with --refresh-dependencies so
 # a cached failure is not reused. Once resolution succeeds, later Gradle steps use the cached plugins.
 set -uo pipefail
@@ -30,7 +30,8 @@ for project in "${projects[@]}"; do
     done
     rm -f "$log"
     refresh=(--refresh-dependencies)
-    sleep $((attempt * 15))
+    # A repository that rate-limits (HTTP 429) needs minutes, not seconds, before it answers again.
+    [ "$attempt" -lt 4 ] && sleep $((attempt * 60))
   done
   echo "::error::Could not resolve the plugins for '$project' after 4 attempts."
   exit 1
