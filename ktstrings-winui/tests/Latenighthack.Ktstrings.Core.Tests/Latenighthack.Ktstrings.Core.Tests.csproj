@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Only the net8.0 runtime may be installed on a dev machine; allow running on a newer one (CI installs net8.0). -->
+    <RollForward>Major</RollForward>
+    <!-- Produced by `./gradlew :ktstrings-compiler:generateWindowsTestFixtures` (see scripts/verify-winui.sh). -->
+    <KtstringsFixtures Condition="'$(KtstringsFixtures)' == ''">$(MSBuildThisFileDirectory)../../build/fixtures</KtstringsFixtures>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <ProjectReference Include="..\..\src\Latenighthack.Ktstrings.Core\Latenighthack.Ktstrings.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('$(KtstringsFixtures)/plural-table.json')">
+    <!-- The compiler's generated C# (typed Strings + plural rules) is compiled into the tests, so it is verified for real. -->
+    <Compile Include="$(KtstringsFixtures)/shop/windows/generated/*.cs" />
+    <Compile Include="$(KtstringsFixtures)/plurals/windows/generated/*.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="Exists('$(KtstringsFixtures)/plural-table.json')">
+    <DefineConstants>$(DefineConstants);HAS_FIXTURES</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Fixtures</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(KtstringsFixtures)'))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

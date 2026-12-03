@@ -41,3 +41,14 @@ tasks.register<JavaExec>("generateQtTestFixtures") {
     args(out.get().asFile.path)
     outputs.dir(out)
 }
+
+// Fixtures consumed by ktstrings-winui (C# tests): ICU4J plural table, resource-name parity list, generated .resw and .cs.
+val generateWindowsTestFixtures by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Generates the fixtures read by the ktstrings-winui C# tests into ktstrings-winui/build/fixtures"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.latenighthack.ktstrings.compiler.windows.WindowsTestFixturesKt")
+    val output = rootProject.layout.projectDirectory.dir("ktstrings-winui/build/fixtures")
+    args(output.asFile.path)
+    outputs.dir(output)
+}

@@ -168,6 +168,7 @@ class WindowsEmitter : CatalogEmitter {
                 ),
             ) + "\n",
         )
+        CSharpGenerator.emit(catalog, root)
     }
 
     private fun pluralKeys(

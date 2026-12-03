@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackageId>Latenighthack.Ktstrings.Core</PackageId>
+    <Description>Platform-neutral ktstrings runtime for .NET: locale selection, resource names and message formatting. Used by Latenighthack.Ktstrings.WinUI.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>localization;i18n;ktstrings</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

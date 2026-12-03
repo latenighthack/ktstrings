@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    Windows App SDK's MSIX/PRI packaging targets load Visual Studio tasks that only exist on Windows. Libraries here need none
+    of them (no resources, no packaging), so on other hosts, which can still compile and pack the Windows TFM with
+    EnableWindowsTargeting, the packaging-only target is replaced by an empty one.
+  -->
+  <Target Name="_GetDefaultResourceLanguage" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And $(MSBuildProjectName.StartsWith('Latenighthack.Ktstrings.WinUI'))" />
+  <Target Name="GetMrtPackagingOutputs" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And $(MSBuildProjectName.StartsWith('Latenighthack.Ktstrings.WinUI'))" />
+</Project>

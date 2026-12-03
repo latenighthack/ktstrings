@@ -5,3 +5,7 @@
 /node_modules/
 *.xcuserstate
 **/.kotlin/
+
+# .NET (ktstrings-winui)
+ktstrings-winui/**/bin/
+ktstrings-winui/**/obj/

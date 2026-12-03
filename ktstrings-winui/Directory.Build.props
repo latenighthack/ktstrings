@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.2.0</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Authors>Late Night Hack</Authors>
+    <Company>Late Night Hack</Company>
+    <Copyright>Copyright Late Night Hack</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/latenighthack/ktstrings</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/latenighthack/ktstrings</PackageProjectUrl>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)build/packages</PackageOutputPath>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>
