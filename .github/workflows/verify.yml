@@ -107,6 +107,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Caches resolved plugins and dependencies between runs, so fewer requests can hit a transient repository failure.
+      - uses: gradle/actions/setup-gradle@v4
       - name: Kotlin/Native linuxX64 runtime tests
         run: ./gradlew :ktstrings:linuxX64Test --max-workers=2
       # Qt 6.8 (the version basekit targets) from the Qt installer mirrors: Ubuntu 24.04's apt packages are Qt 6.4, which is
@@ -150,6 +152,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Caches resolved plugins and dependencies between runs, so fewer requests can hit a transient repository failure.
+      - uses: gradle/actions/setup-gradle@v4
       - name: Link the linuxArm64 test executable
         run: ./gradlew :ktstrings:linkDebugTestLinuxArm64 --max-workers=2
       - uses: actions/upload-artifact@v4
@@ -199,6 +203,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Caches resolved plugins and dependencies between runs, so fewer requests can hit a transient repository failure.
+      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
