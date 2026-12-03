@@ -8,8 +8,9 @@
     <PackageTags>localization;i18n;winui;windowsappsdk;mrt;ktstrings</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RootNamespace>Latenighthack.Ktstrings</RootNamespace>
-    <!-- A library: no packaging tooling, no app manifest. -->
-    <EnableMsixTooling>false</EnableMsixTooling>
+    <!-- A library: no app manifest. EnableMsixTooling selects the Windows App SDK's own PRI tasks; without it the targets
+         a referencing project calls here load Visual Studio's tasks, which `dotnet build` does not have (MSB4062). -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsPackageType>None</WindowsPackageType>
     <!-- The library ships no resources of its own; skips MRT PRI generation (also not runnable on macOS/Linux). -->
     <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>

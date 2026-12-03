@@ -1,8 +1,10 @@
 <Project>
   <!--
-    Windows App SDK's MSIX/PRI packaging targets load Visual Studio tasks that only exist on Windows. On other hosts the
-    Windows-TFM test project only has to compile (EnableWindowsTargeting), so the packaging-only targets are replaced by empty ones.
+    Windows App SDK's MSIX/PRI packaging targets load Visual Studio tasks that only exist on Windows. On other hosts the Windows-TFM test project only has to compile
+    (EnableWindowsTargeting), the packaging-only targets are replaced by empty ones.
+    The stubs live in a conditionally imported file: a Target definition replaces the SDK's one even when the Target's own
+    Condition is false, which would break PRI generation on Windows (MSB4044, DefaultResourceLanguage).
   -->
-  <Target Name="_GetDefaultResourceLanguage" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(MSBuildProjectName)' == 'SharedCasesWindows'" />
-  <Target Name="GetMrtPackagingOutputs" Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(MSBuildProjectName)' == 'SharedCasesWindows'" />
+  <Import Project="$(MSBuildThisFileDirectory)NonWindows.targets"
+          Condition="!$([MSBuild]::IsOSPlatform('Windows')) And '$(MSBuildProjectName)' == 'SharedCasesWindows'" />
 </Project>

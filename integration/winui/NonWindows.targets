@@ -1,0 +1,5 @@
+<Project>
+  <!-- Imported by Directory.Build.targets on non-Windows hosts only. -->
+  <Target Name="_GetDefaultResourceLanguage" />
+  <Target Name="GetMrtPackagingOutputs" />
+</Project>
