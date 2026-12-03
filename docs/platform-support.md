@@ -33,7 +33,7 @@ Enable with `ktstrings { qt { enabled.set(true) } }` (CLI: `--platforms qt`); `c
 
 **Keys.** `<namespace>.<id>`, plus `_<category>` (`zero`, `one`, `two`, `few`, `many`, `other`) for plural messages, for example `appleproof.items.count_other`. Arguments are `%1…%n` in declaration order; translations may reorder, repeat or omit them. A literal `%` is `%%`. The plural selector is an ordinary positional argument.
 
-**Context modes.** `qt.contextNaming` is `ktstrings` (default; one `ktstrings` context for every catalog) or `namespace` (the catalog namespace). The `.qm` lookup includes the `.ts` context, so a lookup needs the context: `QtResolver` calls `translate(context, id)`, trying `ktstrings` first and then the namespace, so both modes work without configuration. Compile with `lrelease -idbased`; `ktstrings_qt_add_qm` does that. ktstrings never runs `lrelease` itself.
+**Context modes.** `qt.contextNaming` is `ktstrings` (default; one `ktstrings` context for every catalog) or `namespace` (the catalog namespace). Whether the `.qm` lookup includes the `.ts` context depends on the `lrelease` version (Qt 6.12 keeps it, 6.8 drops it): `QtResolver` calls `translate(context, id)`, trying `ktstrings`, then the namespace, then the empty context, so both modes work without configuration. Compile with `lrelease -idbased`; `ktstrings_qt_add_qm` does that. ktstrings never runs `lrelease` itself.
 
 **Host usage (CMake).**
 

@@ -5,6 +5,8 @@
 #include <QTranslator>
 #include <QtDebug>
 
+#include <initializer_list>
+
 namespace ktstrings {
 
 namespace {
@@ -64,13 +66,16 @@ QString QtResolver::resolve(const QString& key, const QString& locale, const QVa
         QMutexLocker lock(&m_mutex);
         QTranslator* translator = translatorFor(ns, locale);
         if (translator != nullptr) {
-            // id-based .qm files: the id is the "source text", and the .ts context must match: with
-            // lrelease -idbased a null/empty context finds nothing (verified on Qt 6.12). The context is either
-            // "ktstrings" (default) or the catalog namespace, so try both without configuration.
+            // id-based .qm files: the id is the "source text". Which context matches depends on the lrelease that
+            // built the file: some (6.12) keep the .ts context, "ktstrings" by default or the catalog namespace;
+            // others (6.8) drop it and match only the empty context. Try all three without configuration. The empty
+            // context comes last, and cannot yield another message: ids start with the namespace and are unique in
+            // the one (namespace, locale) file this translator holds.
             const QByteArray id = key.toUtf8();
-            pattern = translator->translate("ktstrings", id.constData(), nullptr, -1);
-            if (pattern.isNull()) {
-                pattern = translator->translate(ns.toUtf8().constData(), id.constData(), nullptr, -1);
+            const QByteArray nsContext = ns.toUtf8();
+            for (const char* context : {"ktstrings", nsContext.constData(), ""}) {
+                pattern = translator->translate(context, id.constData(), nullptr, -1);
+                if (!pattern.isNull()) break;
             }
         }
         if (pattern.isNull()) {

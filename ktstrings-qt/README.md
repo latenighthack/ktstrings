@@ -26,9 +26,10 @@ Text { text: { ShopStrings.preferences; return ShopStrings.welcome(name, shop) }
 ```
 
 The resolver looks keys up as `translate(context, id)`: `.qm` files must be built with `lrelease -idbased`
-from the generated `.ts` files, and the `.ts` context is part of the lookup. It tries the context `ktstrings`
-(default) first and then the catalog namespace (the key prefix before the first `.`), so both context naming
-modes work without configuration.
+from the generated `.ts` files. Whether the `.ts` context takes part in the lookup depends on the `lrelease` version
+(Qt 6.12 keeps it, Qt 6.8 drops it), so the resolver tries the context `ktstrings` (default), then the catalog
+namespace (the key prefix before the first `.`), then the empty context. Both context naming modes work without
+configuration.
 
 Integer arguments are printed as plain ASCII digits with no grouping (`-` for negatives) in every locale, as on
 every ktstrings platform.

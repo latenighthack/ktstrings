@@ -35,19 +35,22 @@ private slots:
     void initTestCase() { g_previous = qInstallMessageHandler(countingHandler); }
     void cleanupTestCase() { qInstallMessageHandler(g_previous); }
 
-    // ---- translate(nullptr, id) lookup against a real id-based .qm ----------------------------------
+    // ---- raw lookup against a real id-based .qm ----------------------------------------------------
 
-    void idBasedLookupNeedsTheTsContext() {
+    // Which context an id-based .qm answers to differs between lrelease versions (6.8: only the empty one; 6.12: only
+    // the .ts one), so only assert what holds for all of them: one of the resolver's candidates finds the message, and
+    // neither a foreign context nor an unknown id ever does.
+    void idBasedLookupFindsOnlyTheRequestedMessage() {
         requireQm();
         QTranslator translator;
         QVERIFY(translator.load(qmDir + "/shop_en.qm"));
-        // Verified against a real lrelease -idbased .qm: the .ts context takes part in the lookup, so the
-        // resolver must pass "ktstrings"; a null or foreign context finds nothing (null QString).
-        QCOMPARE(translator.translate("ktstrings", "shop.plain", nullptr, -1), QString("Hello"));
-        QVERIFY(translator.translate(nullptr, "shop.plain", nullptr, -1).isNull());
+        QString found = translator.translate("ktstrings", "shop.plain", nullptr, -1);
+        if (found.isNull()) found = translator.translate("", "shop.plain", nullptr, -1);
+        QCOMPARE(found, QString("Hello"));
         QVERIFY(translator.translate("anything else", "shop.plain", nullptr, -1).isNull());
-        const QString missing = translator.translate("ktstrings", "shop.nope", nullptr, -1);
-        QVERIFY(missing.isNull());
+        for (const char* context : {"ktstrings", "shop", ""}) {
+            QVERIFY(translator.translate(context, "shop.nope", nullptr, -1).isNull());
+        }
     }
 
     // ---- QtResolver --------------------------------------------------------------------------------
@@ -78,10 +81,7 @@ private slots:
     void resolvesFromNamespaceContextQm() {
         const QString nsDir = QStringLiteral(KTSTRINGS_QM_NS_DIR);
         if (nsDir.isEmpty() || !QFile::exists(nsDir + "/shop_en.qm")) QSKIP("lrelease not found: .qm-based tests skipped");
-        QTranslator translator;  // context is the namespace here, not "ktstrings"
-        QVERIFY(translator.load(nsDir + "/shop_en.qm"));
-        QVERIFY(translator.translate("ktstrings", "shop.plain", nullptr, -1).isNull());
-        QCOMPARE(translator.translate("shop", "shop.plain", nullptr, -1), QString("Hello"));
+        // These .ts files use the namespace as their context, not "ktstrings".
         QtResolver resolver(nsDir);
         QCOMPARE(resolver.resolve("shop.plain", "de", {}), QString("Hallo"));
         QCOMPARE(resolver.resolve("shop.welcome", "de", {"Ada", "Shop"}), QString("Willkommen bei Shop, Ada!"));
