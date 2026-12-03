@@ -30,6 +30,8 @@ import java.nio.file.Path
  *   one-digit placeholder is followed by a literal digit it is written zero-padded (`%01`) so it cannot
  *   merge with that digit. A literal `%` is written `%%`. Note that `QString::arg` does not collapse
  *   `%%`, so resolvers must substitute in a single pass rather than chain `arg()` calls.
+ * - `<output>/qt/generated/` holds the C++ catalog and QML singleton ([CppCatalogGenerator]); `<output>/qt/runtime/`
+ *   holds the resolver sources (`CMakeLists.txt` and `src/ktstrings/`) copied from the compiler jar.
  * - Text is UTF-8 XML. Characters that XML 1.0 cannot represent (most C0 controls, U+FFFE/U+FFFF, lone
  *   surrogates) are rejected with a [CatalogException]; carriage returns are written as `&#13;`.
  */
@@ -91,6 +93,24 @@ class QtEmitter : CatalogEmitter {
                     },
             )
         Files.writeString(root.resolve("ktstrings-qt.json"), json(manifest) + "\n")
+
+        CppCatalogGenerator(catalog).generate(root.resolve("generated"))
+        copyRuntime(root.resolve("runtime"))
+    }
+
+    /** Copies the C++ resolver sources (packaged from `ktstrings-qt/` as jar resources) to [directory]. */
+    private fun copyRuntime(directory: Path) {
+        val loader = QtEmitter::class.java.classLoader
+        val index =
+            loader.getResourceAsStream("$RUNTIME_RESOURCE/files.txt")?.bufferedReader()?.readLines()
+                ?: throw CatalogException("QT_RUNTIME_MISSING", "The C++ resolver sources are not packaged in this compiler build")
+        index.filter { it.isNotBlank() }.forEach { relative ->
+            val target = directory.resolve(relative)
+            Files.createDirectories(target.parent)
+            (loader.getResourceAsStream("$RUNTIME_RESOURCE/$relative") ?: throw CatalogException("QT_RUNTIME_MISSING", relative)).use {
+                Files.copy(it, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
     }
 
     private fun entry(
@@ -181,6 +201,7 @@ class QtEmitter : CatalogEmitter {
 
     companion object {
         const val CONTEXT = "ktstrings"
+        private const val RUNTIME_RESOURCE = "ktstrings-qt"
         private const val MAX_ARGUMENTS = 99
         private val CATEGORIES = listOf("zero", "one", "two", "few", "many", "other")
     }

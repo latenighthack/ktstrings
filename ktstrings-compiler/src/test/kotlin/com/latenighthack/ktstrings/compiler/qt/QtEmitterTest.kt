@@ -179,8 +179,11 @@ class QtEmitterTest {
         val a = run(c, "det1")
         val b = run(c, "det2")
         val names = Files.list(a).use { s -> s.map { it.fileName.toString() }.sorted().toList() }
-        assertEquals(listOf("ktstrings-qt.json", "shop_de.ts", "shop_en.ts"), names)
-        names.forEach { assertEquals(Files.readString(a.resolve(it)), Files.readString(b.resolve(it))) }
+        assertEquals(listOf("generated", "ktstrings-qt.json", "runtime", "shop_de.ts", "shop_en.ts"), names)
+        names
+            .filter {
+                Files.isRegularFile(a.resolve(it))
+            }.forEach { assertEquals(Files.readString(a.resolve(it)), Files.readString(b.resolve(it))) }
         val manifest = Files.readString(a.resolve("ktstrings-qt.json"))
         assertContains(manifest, "\"namespace\":\"shop\"")
         assertContains(manifest, "\"selector\":\"count\"")

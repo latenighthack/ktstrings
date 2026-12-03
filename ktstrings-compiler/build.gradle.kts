@@ -16,3 +16,28 @@ dependencies {
 }
 
 tasks.test { useJUnitPlatform() }
+
+// Ship the Qt C++ resolver sources (ktstrings-qt/) inside the compiler jar; QtEmitter copies them next to its output.
+tasks.processResources {
+    val runtimeFiles = mutableListOf<String>()
+    from(rootProject.layout.projectDirectory.dir("ktstrings-qt")) {
+        include("CMakeLists.txt", "src/**")
+        into("ktstrings-qt")
+        eachFile { if (!isDirectory) runtimeFiles += path.removePrefix("ktstrings-qt/") }
+    }
+    doLast {
+        val index = destinationDir.resolve("ktstrings-qt/files.txt")
+        index.writeText(runtimeFiles.sorted().joinToString("\n", postfix = "\n"))
+    }
+}
+
+// Generates Qt fixtures (a catalog's .ts files, C++ and plural table) for the ktstrings-qt Qt Test project.
+tasks.register<JavaExec>("generateQtTestFixtures") {
+    group = "verification"
+    description = "Generates Qt .ts files, C++ and the ICU4J plural table into build/qt-fixtures."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.latenighthack.ktstrings.compiler.qt.QtFixturesKt")
+    val out = layout.buildDirectory.dir("qt-fixtures")
+    args(out.get().asFile.path)
+    outputs.dir(out)
+}
