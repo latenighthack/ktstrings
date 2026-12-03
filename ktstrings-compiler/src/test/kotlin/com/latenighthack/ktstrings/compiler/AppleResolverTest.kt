@@ -12,6 +12,7 @@ import java.io.PrintStream
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /**
@@ -22,6 +23,51 @@ class AppleResolverTest {
     @TempDir lateinit var directory: Path
 
     private fun text(value: String) = Body.Text(listOf(Token.Literal(value)))
+
+    @Test
+    fun integersArePrintedWithoutALocaleAndSubstitutedAsCStrings() {
+        val tokens =
+            listOf(
+                Token.Placeholder("name"),
+                Token.Literal(" 100% "),
+                Token.Placeholder("count"),
+                Token.Literal("/"),
+                Token.Placeholder("total"),
+            )
+        val arguments =
+            listOf(
+                Argument("name", ArgumentType.STRING),
+                Argument("count", ArgumentType.INT),
+                Argument("total", ArgumentType.INT),
+            )
+        val catalog =
+            CompiledCatalog(
+                Catalog(
+                    "app",
+                    "en",
+                    linkedMapOf(
+                        "summary" to Message("summary", null, arguments, Body.Text(tokens)),
+                        "items" to Message("items", null, arguments, Body.Plural("count", linkedMapOf("other" to tokens))),
+                    ),
+                ),
+                emptyMap(),
+                "48",
+            )
+        AppleEmitter().emit(catalog, GenerationOptions(platforms = setOf("apple"), frameworkName = "Shared"), directory)
+
+        val resources = directory.resolve("apple/resources/en.lproj")
+        val strings = Files.readString(resources.resolve("Ktstrings_app.strings"))
+        assertContains(strings, "\"summary\" = \"%1\$@ 100%% %2\$s/%3\$s\";")
+        // The plural selector keeps its integer in slot 2 and is printed from the appended slot 4.
+        val plurals = Files.readString(resources.resolve("Ktstrings_app.stringsdict"))
+        assertContains(plurals, "<string>%2\$#@quantity@</string>")
+        assertContains(plurals, "<key>other</key><string>%1\$@ 100%% %4\$s/%3\$s</string>")
+
+        val native = Files.readString(directory.resolve("apple/native/Ktstrings_app.m"))
+        assertContains(native, "snprintf(printed1, sizeof printed1, \"%d\", arg1);")
+        assertContains(native, "@\"summary\", arg0, printed1, printed2);")
+        assertContains(native, "@\"items\", arg0, arg1, printed2, printed1);")
+    }
 
     @Test
     fun generatedResolverSelectsTheLocalePerMessageFromAPreferenceList() {

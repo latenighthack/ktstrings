@@ -3,7 +3,16 @@ package com.latenighthack.ktstrings.compiler
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Foundation is the formatting engine; generated code only selects complete messages. */
+/**
+ * Foundation is the formatting engine; generated code only selects complete messages.
+ *
+ * Integers are printed as plain ASCII digits, like every other output. Foundation's `%d` groups and localizes them
+ * under the message locale, and that locale cannot be dropped because plural selection depends on it. So the generated
+ * helpers print each integer into a C string without a locale and the format strings substitute it with `%s`. (`%@`
+ * would not do: in right-to-left languages Foundation surrounds `%@` arguments with bidirectional isolate characters.)
+ * A plural selector is still passed as an integer in its own slot, for Foundation to select the category, and its
+ * printed form is appended as one extra argument after the declared ones.
+ */
 class AppleEmitter : CatalogEmitter {
     override val name = "apple"
 
@@ -33,7 +42,7 @@ class AppleEmitter : CatalogEmitter {
                 val message = catalog.source.messages.getValue(id)
                 when (body) {
                     is Body.Text -> {
-                        strings.append("\"${quoted(id)}\" = \"${quoted(format(body.tokens, message))}\";\n")
+                        strings.append("\"${quoted(id)}\" = \"${quoted(format(body.tokens, message, null))}\";\n")
                     }
 
                     is Body.Plural -> {
@@ -45,7 +54,7 @@ class AppleEmitter : CatalogEmitter {
                             "<key>quantity</key><dict><key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string><key>NSStringFormatValueTypeKey</key><string>d</string>\n",
                         )
                         body.cases.forEach { (category, tokens) ->
-                            plurals.append("<key>$category</key><string>${xml(format(tokens, message))}</string>\n")
+                            plurals.append("<key>$category</key><string>${xml(format(tokens, message, body.selector))}</string>\n")
                         }
 
                         plurals.append("</dict></dict>\n")
@@ -110,14 +119,22 @@ class AppleEmitter : CatalogEmitter {
                 prefix = if (arguments.isEmpty()) "" else ", ",
             )})"
             header.append(signature).append(";\n")
-            implementation
-                .append(
-                    signature,
-                ).append(
-                    " {\n    return ktstrings_format(bundlePath, locale, @\"${quoted(
-                        id,
-                    )}\"${message.arguments.indices.joinToString("") { ", arg$it" }});\n}\n",
-                )
+            val selector = (message.body as? Body.Plural)?.selector
+            val declared =
+                message.arguments.mapIndexed { index, argument ->
+                    if (argument.type == ArgumentType.STRING || argument.name == selector) "arg$index" else "printed$index"
+                }
+            val printedSelector = selector?.let { name -> "printed${message.arguments.indexOfFirst { it.name == name }}" }
+            val values = (declared + listOfNotNull(printedSelector)).joinToString("") { ", $it" }
+            implementation.append(signature).append(" {\n")
+            message.arguments.forEachIndexed { index, argument ->
+                if (argument.type == ArgumentType.INT) {
+                    // 12 bytes hold "-2147483648" and its terminator.
+                    implementation.append("    char printed$index[12];\n")
+                    implementation.append("    snprintf(printed$index, sizeof printed$index, \"%d\", arg$index);\n")
+                }
+            }
+            implementation.append("    return ktstrings_format(bundlePath, locale, @\"${quoted(id)}\"$values);\n}\n")
         }
 
         header.append("NS_ASSUME_NONNULL_END\n")
@@ -192,6 +209,7 @@ class AppleEmitter : CatalogEmitter {
     private fun format(
         tokens: List<Token>,
         message: Message,
+        selector: String?,
     ): String =
         tokens.joinToString("") { token ->
             when (token) {
@@ -201,7 +219,9 @@ class AppleEmitter : CatalogEmitter {
 
                 is Token.Placeholder -> {
                     val slot = message.arguments.indexOfFirst { it.name == token.name }
-                    "%${slot + 1}\$${if (message.arguments[slot].type == ArgumentType.STRING) "@" else "d"}"
+                    // The selector's own slot holds the integer; its printed form is the appended argument.
+                    val printed = if (token.name == selector) message.arguments.size else slot
+                    "%${printed + 1}\$${if (message.arguments[slot].type == ArgumentType.STRING) "@" else "s"}"
                 }
             }
         }

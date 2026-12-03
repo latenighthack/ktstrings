@@ -33,7 +33,14 @@ int main(int argc, char **argv) { @autoreleasepool {
     check(ktstrings_appleproof_items_count(bundle, @"en", 0), @"0 items");
     check(ktstrings_appleproof_items_count(bundle, @"en", 1), @"1 item");
     check(ktstrings_appleproof_items_count(bundle, @"en", 2), @"2 items");
-    check(ktstrings_appleproof_items_count(bundle, @"en", INT32_MAX), @"2,147,483,647 items");
+    check(ktstrings_appleproof_items_count(bundle, @"en", INT32_MAX), @"2147483647 items");
+    check(ktstrings_appleproof_items_count(bundle, @"en", 1234), @"1234 items");
+    check(ktstrings_appleproof_items_count(bundle, @"en", 1234567), @"1234567 items");
+    check(ktstrings_appleproof_items_count(bundle, @"ja", 1234567), @"1234567 個");
+    check(ktstrings_appleproof_items_count(bundle, @"fr", 1234567), @"1234567 éléments");
+    check(ktstrings_appleproof_items_count(bundle, @"ru", 1234567), @"1234567 много");
+    check(ktstrings_appleproof_items_count(bundle, @"ar", 1234567), @"1234567 كثير");
+    check(ktstrings_appleproof_reordered(bundle, @"en", @"%@ 1,000", 1234567), @"%@ 1,000: 1234567 items (%@ 1,000)");
     check(ktstrings_appleproof_items_count(bundle, @"fr", 0), @"0 élément");
     check(ktstrings_appleproof_reordered(bundle, @"en", @"Ada", 1), @"Ada: 1 item (Ada)");
     check(ktstrings_appleproof_reordered(bundle, @"en", @"Ada", 3), @"Ada: 3 items (Ada)");
@@ -41,15 +48,15 @@ int main(int argc, char **argv) { @autoreleasepool {
     int quantities[] = {0, 1, 2, 3, 11, 100};
     NSArray *suffixes = @[@"صفر", @"واحد", @"اثنان", @"قليل", @"كثير", @"آخر"];
     for (int index = 0; index < 6; index++) {
-        NSString *value = ktstrings_appleproof_items_count(bundle, @"ar", quantities[index]);
-        if (![value hasSuffix:suffixes[index]]) { NSLog(@"Arabic category mismatch %@", value); return 4; }
+        // Exact: no native digits and no bidirectional control characters around the number.
+        check(ktstrings_appleproof_items_count(bundle, @"ar", quantities[index]), [NSString stringWithFormat:@"%d %@", quantities[index], suffixes[index]]);
     }
     for (int value = 0; value < 200; value++) {
         NSString *ar = ktstrings_appleproof_items_count(bundle, @"ar", value);
         if (!ar || [ar isEqualToString:@"items.count"]) return 2;
     }
     if (ktstrings_appleproof_welcome(@"/missing.framework", @"en", @"Ada") != nil) return 3;
-    puts("Foundation native proof passed: source/French/Arabic, selector position, repetition, literals, Int.MAX_VALUE, missing bundle");
+    puts("Foundation native proof passed: source/French/Arabic, selector position, repetition, literals, ungrouped ASCII integers, missing bundle");
 } return 0; }
 ''')
 binary = output / "proof"
